@@ -1,0 +1,49 @@
+project:
+  name: "Project CHIMERA"
+  version: "1.0.0"
+  mode: "live"
+  onnx_provider: "DmlExecutionProvider"
+
+hardware:
+  audio:
+    sample_rate: 48000
+    channels: 2
+    slice_ms: 250
+    highpass_cutoff_hz: 100
+  vision:
+    fps: 30
+    resolution: [640, 480]
+    lip_roi_size: [96, 96]
+  telemetry_bus:
+    tick_rate_hz: 5
+
+hardware_kill_switches:
+  internal_mic_on: true
+  webcam_on: true
+  degraded_transducer_on: false
+  keyboard_input_on: true
+  synthetic_noise_level: 0.0
+
+bricks:
+  brick1_acoustic_key_id:
+    enabled: true
+    classes: 36
+    backbone: "coatnet_0"
+  brick2_visual_lips_rppg:
+    enabled: true
+    backend: "blendshape_tcn"
+    commands: ["WALK", "STOP", "LEFT", "RIGHT", "BACK", "FORAGE", "GROOM", "FREEZE"]
+  brick3_low_snr_restorer:
+    enabled: false
+  brick4_laya_router:
+    enabled: true
+    model_id: "convaiinnovations/laya"
+    confidence_metric: "answer_confidence"
+    abstain_threshold: 0.72
+  brick5_flybrain_snn:
+    enabled: true
+    runtime_profile: "live_subconnectome"
+  brick6_neuromechfly:
+    enabled: true
+    viewer: "mujoco_native"
+   "bio_freeze_on_lockout: true
