@@ -1,0 +1,10 @@
+.venv
+data
+checkpoints
+\*.wav
+\*.mp4
+\*.npy
+\*.npz
+\*.pth
+\*.pt
+\*.onnx
