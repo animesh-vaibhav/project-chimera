@@ -11,3 +11,9 @@ checkpoints
 
 __pycache__/
 *.pyc
+\
+.venv/\
+\_\_pycache\_\_/\
+\*.pyc\
+data/brick1\_audio/slices/\*.npz\
+data/brick1\_audio/cached/\*.npz
