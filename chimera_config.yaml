@@ -1,21 +1,42 @@
 project:
   name: "Project CHIMERA"
-  version: "1.0.0"
-  mode: "live"
-  onnx_provider: "DmlExecutionProvider"
+  version: "2.0.0"
+  mode: "live"                            # "live" | "replay"
+  replay_session_path: "experiments/system_pnc_integration/demo_backup.jsonl"
+  onnx_provider: "DmlExecutionProvider"   # Auto-fallback: CPUExecutionProvider
+  thread_caps:
+    omp_num_threads: 2
+    torch_num_threads: 2
+    onnx_intra_op_threads: 2
+    warmup_passes: 3
+
+network:
+  ui_host: "127.0.0.1"
+  ui_port: 8765
+  sim_cmd_port: 9876
+  sim_pose_port: 9877
 
 hardware:
   audio:
     sample_rate: 48000
     channels: 2
+    bit_depth: 24
     slice_ms: 250
+    pre_peak_ms: 30
+    post_peak_ms: 220
     highpass_cutoff_hz: 100
+    target_peak_range: [0.30, 0.85]
+    max_clipped_samples: 0
   vision:
     fps: 30
     resolution: [640, 480]
     lip_roi_size: [96, 96]
+    landmarker_bundle: "assets/face_landmarker.task"
+    live_mode: "LIVE_STREAM"
+    offline_mode: "VIDEO"
   telemetry_bus:
     tick_rate_hz: 5
+    ring_buffer_maxlen: 3
 
 hardware_kill_switches:
   internal_mic_on: true
@@ -27,23 +48,61 @@ hardware_kill_switches:
 bricks:
   brick1_acoustic_key_id:
     enabled: true
-    classes: 36
-    backbone: "coatnet_0"
+    canonical_classes: 37                 # a-z, 0-9, space
+    backbone: "coatnet_0"                 # Baseline: resnet18
+    feature_ablation_modes: ["linear_stft_ipd", "log_mel_ipd", "cqt_ipd"]
+    active_feature_mode: "linear_stft_ipd"
+    input_channels: 3                     # [L_mag, R_mag, cos_IPD]
+    nlp_decoder: "qwerty_beam"            # Deterministic log-linear beam (NO Top-p)
+    nlp_temperatures: [0.0, 0.2, 0.7, 1.2]
+    typist_backbone: "ecapa_tdnn_bigru"
+    triplet_margin: 0.20
+    eer_threshold: 0.34
+    silence_control_verified: false
+    stage0_event_classes: ["KEYSTROKE", "DESK_TAP", "AMBIENT_THUD"]
+    desk_tap_subbrick:
+      enabled: true
+      localization_method: "gcc_phat_parabolic"
+      burst_window_ms: 100
+      calibrated_left_lag_samples: -3.0
+      calibrated_right_lag_samples: 3.0
+      virtual_buttons:
+        TAP_LEFT: "LEFT"
+        TAP_RIGHT: "RIGHT"
+        DOUBLE_TAP_FRONT: "WALK_STOP_TOGGLE"
+        TRIPLE_TAP_ANY: "FREEZE"
   brick2_visual_lips_rppg:
     enabled: true
-    backend: "blendshape_tcn"
+    backend: "blendshape_tcn"             # Primary: 156-dim [52 BS, delta, delta-delta] vs 96x96 3D-Stem+MS-TCN
+    kinematic_feature_dim: 156
     commands: ["WALK", "STOP", "LEFT", "RIGHT", "BACK", "FORAGE", "GROOM", "FREEZE"]
+    include_idle_class: true
+    rppg_min_snr_db: 3.5
+    fuse_blink_liveness: true
   brick3_low_snr_restorer:
     enabled: false
+    capture_mode: "degraded_sim"          # "usb_piezo" | "degraded_sim"
+    backbones: ["wiener", "unet_1d", "gtcrn"]
+    active_backbone: "gtcrn"
+    loss_weights:
+      si_sdr: 0.4
+      multi_res_stft: 0.6
   brick4_laya_router:
     enabled: true
     model_id: "convaiinnovations/laya"
-    confidence_metric: "answer_confidence"
+    confidence_metric: "answer_confidence"  # max(p) strictly matched to scalar temp scaling
     abstain_threshold: 0.72
+    impostor_lockout_threshold: 0.30
+    max_choices_per_head: 10
+    winning_channels: ["KEYSTROKE_ACOUSTIC", "LIP_KINEMATIC", "RESTORED_AUDIO", "DESK_SURFACE_TAP", "FUSED_MULTIMODAL", "ABSTAIN_STATIONARY"]
+    text_domains: ["ENGLISH_PROSE", "ROBOT_COMMAND", "PASSWORD_OR_CODE", "AMBIENT_NOISE"]
   brick5_flybrain_snn:
     enabled: true
-    runtime_profile: "live_subconnectome"
+    runtime_profile: "live_subconnectome"   # "live_subconnectome" | "full_offline_benchmark"
+    sparse_format: "coo"
+    ablation_mode: "real_connectome"        # "real_connectome" | "shuffled_null" | "mlp_baseline"
+    dopamine_plasticity: true
   brick6_neuromechfly:
     enabled: true
     viewer: "mujoco_native"
-   "bio_freeze_on_lockout: true
+    bio_freeze_on_lockout: true
