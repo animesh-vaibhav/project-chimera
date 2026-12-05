@@ -1,0 +1,5 @@
+# ADR-011: Sub-Brick 1D Stereo Desk-Tap & Stage-0 Transient Gate
+
+- **Status:** Accepted (v2.0)
+- **Context:** Bare-desk tapping provides resilient low-latency virtual buttons when keyboard/webcam channels degrade, while broadband inter-channel level difference (ILD) on the HP EliteBook 6 G1a bezel mics measured only `-0.20 dB` static offset whereas parabolic GCC-PHAT TDOA measured `-62.5 us` (left tap) and `+62.5 us` (right tap) at 48 kHz stereo with zero clipping.
+- **Decision:** Add Sub-Brick 1D (`bricks/brick1_acoustic_key_id/desk_tap.py`) using a 100 ms peak-snapped stereo burst and sub-sample parabolic GCC-PHAT TDOA lag to classify `TAP_LEFT` (`LEFT`), `TAP_RIGHT` (`RIGHT`), `DOUBLE_TAP_FRONT` (`WALK_STOP_TOGGLE`), and `TRIPLE_TAP_ANY` (`FREEZE`), gated behind a Stage-0 `{KEYSTROKE, DESK_TAP, AMBIENT_THUD}` classifier and adding `DESK_SURFACE_TAP` as the 6th option (<=10 cap) on Brick 4's `winning_channel` head.

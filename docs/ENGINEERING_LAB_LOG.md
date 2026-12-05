@@ -21,3 +21,6 @@
 - Verified `python -m core.eval_suite --self-test` PASS (`Test F1: 0.8765`, `GenGap: 0.0600`, `EER: 0.0000`, `p_mcnemar: 3.21e-31`); all 7 JSON/PNG/SVG artifacts committed on `main`.
 - Pruned 7 empty legacy short-name directories in `experiments/` to enforce canonical v2.0 paths.
 - Cut feature branch `feat/brick1-acoustic-key-id` for Phase 1.1-1.2 remediation.
+## Entry #006 | 2026-12-05 | Phase 1.0-1.2 Core Bus Alignment, Desk-Tap & 3-Ch Stereo Pipeline
+- Upgraded `core/schemas.py` (`HardwareStatus`, `AudioEventType`, `TypistBiometricPacket`, `RouterPacket`) and `core/bus.py` (`RLock`, bounded ring buffer, per-brick status map).
+- Authored `ADR-011` and `ADR-012`; implemented `desk_tap.py` (parabolic GCC-PHAT TDOA + virtual surface buttons), upgraded `collector.py` to 250 ms (`30 ms` pre-peak / `220 ms` post-peak) 48 kHz stereo with canonical 37 keys and session metadata, upgraded `features.py` to 3-ch `[L, R, cos(IPD)]` (`STFT=(3,513,47)`, `LogMel=(3,128,47)`, `CQT=(3,84,47)`), and added `pack_shards.py` for session-split `.npz` sharding (`SHARDER_V2_SELF_TEST_PASS`).
