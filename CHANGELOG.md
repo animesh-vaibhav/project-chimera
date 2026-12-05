@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 2 Baseline] — 2026-12-05 (`feat/brick2-visual-lipreader`)
+### Added
+- `bricks/brick2_visual_lips_rppg/gaze_tracker.py` (`CoarseGazeAndBlinkTracker`), `vvad.py` (`LipVVAD`, `crop_lip_roi_96x96`), `live_runner.py` (`Brick2LivePipeline`), `standalone_test.py`, `notebooks/02_brick2_blendshape_and_lip_vision.ipynb`, and `tests/test_brick2_pipeline.py`.
+- Verified `23/23` unit tests pass, synthetic `LipTCNClassifier` `test_macro_f1=0.8519`, and CPU inference `p95=0.67 ms`.
+
 ## [Phase 1 Baseline] — 2026-12-05 (`feat/brick1-acoustic-key-id`)
 ### Added
 - `bricks/brick1_acoustic_key_id/models.py` (`KeystrokeResNet18`, `KeystrokeCoAtNetLite`, `ECAPATDNNEmbedder`, `batch_hard_triplet_loss`).
