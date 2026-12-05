@@ -2,6 +2,18 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 1 Baseline] — 2026-12-05 (`feat/brick1-acoustic-key-id`)
+### Added
+- `bricks/brick1_acoustic_key_id/models.py` (`KeystrokeResNet18`, `KeystrokeCoAtNetLite`, `ECAPATDNNEmbedder`, `batch_hard_triplet_loss`).
+- `bricks/brick1_acoustic_key_id/privacy_shield.py` (`AcousticPrivacyShield`) and `standalone_test.py`.
+- `notebooks/00_cloud_checkpoint_template.ipynb` and `notebooks/01_brick1_acoustic_cnn_and_triplet.ipynb`.
+- Clean versioned shards `data/shards/brick1_keystrokes_v2_clean/` (`3,994` canonical v2.0 samples).
+
+### Fixed
+- Fixed keypress-to-audio alignment in `bricks/brick1_acoustic_key_id/collector.py` (`press_write_idx` snapshot).
+- Added `--clean-v2-only` mode in `pack_shards.py` and refactored `extract_single_feature_3ch` in `features.py`.
+- Verified `21/21` unit tests pass, `test_accuracy=0.125`, `top3=0.2163`, and Silence-Only Control `0.4700`.
+
 ## [Unreleased] — 2026-12-05 (`feat/phase-0-foundation`)
 ### Added
 - Verified external pre-edit backup at `C:\Users\KIIT\Desktop\chimera_backups\backup_20261205_225942\repo_snapshot` (`4,846` files, `2,252,455,936` bytes, SHA-256 `verified: true`).

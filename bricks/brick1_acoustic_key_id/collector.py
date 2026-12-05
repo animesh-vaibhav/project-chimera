@@ -57,7 +57,7 @@ class StereoKeystrokeCollector:
         self.write_idx = 0
         self.lock = threading.Lock()
         self.sos = signal.butter(4, 100.0, btype="hp", fs=SAMPLE_RATE, output="sos")
-        self._event_queue: queue.Queue[tuple[str, str, int, float]] = queue.Queue()
+        self._event_queue: queue.Queue[tuple[str, str, int, float, int]] = queue.Queue()
         self._stop_event = threading.Event()
         self._tap_timestamps_s: list[float] = []
         self._records: list[dict] = []
@@ -84,11 +84,18 @@ class StereoKeystrokeCollector:
         first = self.buffer_size - start_mod
         return np.vstack((self.ring_buffer[start_mod:], self.ring_buffer[: length - first]))
 
-    def extract_250ms_slice(self, event_ns: int) -> Optional[dict]:
+    def extract_250ms_slice(self, event_ns: int, anchor_idx: Optional[int] = None) -> Optional[dict]:
         with self.lock:
-            curr_idx = self.write_idx
-            search_len = int(0.060 * SAMPLE_RATE)
-            start_search = (curr_idx - search_len) % self.buffer_size
+            if anchor_idx is not None:
+                # Search [-15 ms, +45 ms] around the exact ring-buffer write_idx at keypress time.
+                pre_search = int(0.015 * SAMPLE_RATE)
+                post_search = int(0.045 * SAMPLE_RATE)
+                search_len = pre_search + post_search
+                start_search = (anchor_idx - pre_search) % self.buffer_size
+            else:
+                curr_idx = self.write_idx
+                search_len = int(0.060 * SAMPLE_RATE)
+                start_search = (curr_idx - search_len) % self.buffer_size
             segment = self._read_window(start_search, search_len)
 
         mono_energy = np.sum(segment ** 2, axis=1)
@@ -134,13 +141,15 @@ class StereoKeystrokeCollector:
             return None
         now_ns = time.perf_counter_ns()
         now_s = time.monotonic()
-        self._event_queue.put(("KEYSTROKE", canon, now_ns, now_s))
+        with self.lock:
+            press_write_idx = self.write_idx
+        self._event_queue.put(("KEYSTROKE", canon, now_ns, now_s, press_write_idx))
         return None
 
     def _worker_loop(self) -> None:
         while not self._stop_event.is_set() or not self._event_queue.empty():
             try:
-                ev_type, label, ev_ns, ev_s = self._event_queue.get(timeout=0.05)
+                ev_type, label, ev_ns, ev_s, press_write_idx = self._event_queue.get(timeout=0.05)
             except queue.Empty:
                 continue
             target_sleep = SLICE_SEC - PRE_PEAK_SEC + 0.015
@@ -150,7 +159,7 @@ class StereoKeystrokeCollector:
                     break
                 time.sleep(min(rem, 0.02))
 
-            extracted = self.extract_250ms_slice(ev_ns)
+            extracted = self.extract_250ms_slice(ev_ns, anchor_idx=press_write_idx)
             if extracted is None:
                 continue
 
@@ -218,16 +227,21 @@ if __name__ == "__main__":
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        rng = np.random.default_rng(7)
         rec = StereoKeystrokeCollector(session_id="test_sess", user_id="test_u", out_dir="experiments/phase0_hardware/collector_self_test")
         t = np.arange(SAMPLE_RATE * 2, dtype=np.float32) / SAMPLE_RATE
+        # Keypress impulse at t=0.50s plus a stronger subsequent event at t=0.70s (200ms later)
         left_sig = 0.25 * np.exp(-((t - 0.5) ** 2) / (2 * 0.001 ** 2))
+        left_sig += 0.40 * np.exp(-((t - 0.70) ** 2) / (2 * 0.001 ** 2))
         right_sig = np.roll(left_sig, 3)
         rec.ring_buffer = np.column_stack([left_sig, right_sig]).astype(np.float32)
-        rec.write_idx = int(0.55 * SAMPLE_RATE)
-        out = rec.extract_250ms_slice(time.perf_counter_ns())
+        press_idx = int(0.50 * SAMPLE_RATE)
+        rec.write_idx = int(0.735 * SAMPLE_RATE)
+        out = rec.extract_250ms_slice(time.perf_counter_ns(), anchor_idx=press_idx)
         assert out is not None and out["audio"].shape == (SLICE_SAMPLES, 2)
+        local_win = out["audio"][: PRE_PEAK_SAMPLES + 1440]
+        peak_idx = int(np.argmax(np.sum(local_win ** 2, axis=1)))
+        assert abs(peak_idx - PRE_PEAK_SAMPLES) <= 64, f"Misaligned peak at {peak_idx}"
         assert abs(out["tdoa_lag_samples"] - (-3.0)) < 0.5
-        print(f"COLLECTOR_V2_SELF_TEST_PASS | shape={out['audio'].shape} | lag={out['tdoa_lag_samples']:+.2f} samples ({out['tdoa_lag_us']:+.1f} us)")
+        print(f"COLLECTOR_V2_SELF_TEST_PASS | shape={out['audio'].shape} | peak_idx={peak_idx} | lag={out['tdoa_lag_samples']:+.2f} samples ({out['tdoa_lag_us']:+.1f} us)")
     else:
         StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id).run()

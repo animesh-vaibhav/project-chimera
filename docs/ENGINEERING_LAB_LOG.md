@@ -31,3 +31,9 @@
 - Upgraded `core/schemas.py` & `core/bus.py` with `NaN`/`Inf` rejection, non-negative monotonic timestamp enforcement, `<=10` choice-head enums, and full `acoustic_probs` retention; added `core/config.py`, `core/runtime.py` (thread caps, ORT warmup helpers, `FaultIsolatedWorker`, `SessionReplayer`), and `core/vertical_slice.py`.
 - Added modular Brick 1–6 adapters (`desk_tap.py` Stage-0 gate, `nlp_decoder.py` deterministic QWERTY beam + raw `PASSWORD_OR_CODE` bypass, `pack_shards.py` read-only provenance audit, `brick2_visual_lips_rppg/pipeline.py`, `brick3_low_snr_restorer/restorer.py`, `brick4_laya_router/router.py`, `brick5_flybrain_snn/snn.py`, `brick6_neuromechfly/sim_bridge.py` using `FlatGroundWorld` + `NeuroMechFly` + `flygym.Simulation(world=...)`).
 - Added `unittest` suite under `tests/` (`16/16` unit/integration tests + opt-in FlyGym `Simulation(world=...)` smoke test PASS; `pip check` clean).
+
+## Entry #008 | 2026-12-05 | Phase 0 Controls, Brick 1 Alignment Repair & Clean v2_clean Shards
+- Created verified external backup (`C:\Users\KIIT\Desktop\chimera_backups\backup_20261205_225942\repo_snapshot`, `4,846` files, `2,252,455,936` bytes, SHA-256 `verified: true`) and permanent `docs/` suite + `REQUIREMENTS_TRACEABILITY.csv` on `feat/phase-0-foundation`.
+- Implemented `core/kill_switch.py`, `core/fsm.py`, `core/onnx_runner.py`, `scripts/check_hardware.py`, `scripts/calibrate_room.py`, and fixed `bricks/brick4_laya_router/router.py` complement confidence bug.
+- Fixed `bricks/brick1_acoustic_key_id/collector.py` keypress `press_write_idx` alignment, built `data/shards/brick1_keystrokes_v2_clean/` (`3,994` canonical v2.0 slices; excluded `338` legacy `stroke_*` and `4` duplicates), added `models.py`, `privacy_shield.py`, `standalone_test.py`, and `notebooks/00..01`.
+- Verified `21/21` unit tests pass and ran 3-epoch CPU baseline (`test_accuracy=0.125`, `top3=0.2163`, `silence_control=0.4700`). Status: PASS.

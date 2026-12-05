@@ -58,42 +58,58 @@ def compute_cos_ipd(
     return _align_2d(cos_ipd_raw, target_hw)
 
 
-def extract_features_3ch(
-    audio_2ch: np.ndarray, fs: int = SAMPLE_RATE
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return 3-channel tensors [log1p(L), log1p(R), cos(IPD)] for STFT, Log-Mel, and CQT."""
+def extract_single_feature_3ch(
+    audio_2ch: np.ndarray,
+    mode: str = "stft",
+    fs: int = SAMPLE_RATE,
+) -> np.ndarray:
+    """Extract a single 3-channel tensor [L, R, cos(IPD)] for 'stft', 'mel', or 'cqt'."""
     aligned = normalize_slice_length(audio_2ch, SLICE_SAMPLES)
     x_l = np.ascontiguousarray(aligned[:, 0], dtype=np.float32)
     x_r = np.ascontiguousarray(aligned[:, 1], dtype=np.float32)
 
-    s_l = np.log1p(np.abs(librosa.stft(y=x_l, n_fft=N_FFT, hop_length=HOP_LENGTH))).astype(np.float32)
-    s_r = np.log1p(np.abs(librosa.stft(y=x_r, n_fft=N_FFT, hop_length=HOP_LENGTH))).astype(np.float32)
-    ipd_stft = compute_cos_ipd(x_l, x_r, target_hw=s_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
-    linear_stft_3ch = np.stack((s_l, _align_2d(s_r, s_l.shape), ipd_stft), axis=0).astype(np.float32)
+    if mode == "stft":
+        s_l = np.log1p(np.abs(librosa.stft(y=x_l, n_fft=N_FFT, hop_length=HOP_LENGTH))).astype(np.float32)
+        s_r = np.log1p(np.abs(librosa.stft(y=x_r, n_fft=N_FFT, hop_length=HOP_LENGTH))).astype(np.float32)
+        ipd = compute_cos_ipd(x_l, x_r, target_hw=s_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
+        return np.stack((s_l, _align_2d(s_r, s_l.shape), ipd), axis=0).astype(np.float32)
 
-    m_l = librosa.power_to_db(
-        librosa.feature.melspectrogram(y=x_l, sr=fs, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS),
-        ref=np.max,
-    ).astype(np.float32)
-    m_r = librosa.power_to_db(
-        librosa.feature.melspectrogram(y=x_r, sr=fs, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS),
-        ref=np.max,
-    ).astype(np.float32)
-    ipd_mel = compute_cos_ipd(x_l, x_r, target_hw=m_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
-    log_mel_3ch = np.stack((m_l, _align_2d(m_r, m_l.shape), ipd_mel), axis=0).astype(np.float32)
-
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", category=UserWarning, module="librosa")
-        c_l = np.log1p(
-            np.abs(librosa.cqt(y=x_l, sr=fs, hop_length=HOP_LENGTH, fmin=130.81, n_bins=84, bins_per_octave=24))
+    if mode == "mel":
+        m_l = librosa.power_to_db(
+            librosa.feature.melspectrogram(y=x_l, sr=fs, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS),
+            ref=np.max,
         ).astype(np.float32)
-        c_r = np.log1p(
-            np.abs(librosa.cqt(y=x_r, sr=fs, hop_length=HOP_LENGTH, fmin=130.81, n_bins=84, bins_per_octave=24))
+        m_r = librosa.power_to_db(
+            librosa.feature.melspectrogram(y=x_r, sr=fs, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS),
+            ref=np.max,
         ).astype(np.float32)
-    ipd_cqt = compute_cos_ipd(x_l, x_r, target_hw=c_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
-    cqt_3ch = np.stack((c_l, _align_2d(c_r, c_l.shape), ipd_cqt), axis=0).astype(np.float32)
+        ipd = compute_cos_ipd(x_l, x_r, target_hw=m_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
+        return np.stack((m_l, _align_2d(m_r, m_l.shape), ipd), axis=0).astype(np.float32)
 
-    return linear_stft_3ch, log_mel_3ch, cqt_3ch
+    if mode == "cqt":
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", category=UserWarning, module="librosa")
+            c_l = np.log1p(
+                np.abs(librosa.cqt(y=x_l, sr=fs, hop_length=HOP_LENGTH, fmin=130.81, n_bins=84, bins_per_octave=24))
+            ).astype(np.float32)
+            c_r = np.log1p(
+                np.abs(librosa.cqt(y=x_r, sr=fs, hop_length=HOP_LENGTH, fmin=130.81, n_bins=84, bins_per_octave=24))
+            ).astype(np.float32)
+        ipd = compute_cos_ipd(x_l, x_r, target_hw=c_l.shape, n_fft=N_FFT, hop_length=HOP_LENGTH)
+        return np.stack((c_l, _align_2d(c_r, c_l.shape), ipd), axis=0).astype(np.float32)
+
+    raise ValueError(f"Unsupported feature mode: {mode!r}")
+
+
+def extract_features_3ch(
+    audio_2ch: np.ndarray, fs: int = SAMPLE_RATE
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return 3-channel tensors [log1p(L), log1p(R), cos(IPD)] for STFT, Log-Mel, and CQT."""
+    return (
+        extract_single_feature_3ch(audio_2ch, mode="stft", fs=fs),
+        extract_single_feature_3ch(audio_2ch, mode="mel", fs=fs),
+        extract_single_feature_3ch(audio_2ch, mode="cqt", fs=fs),
+    )
 
 
 if __name__ == "__main__":

@@ -1,19 +1,36 @@
 from __future__ import annotations
 
+import json
 import pathlib
+import tempfile
 import unittest
 
 import numpy as np
+import torch
 
-from bricks.brick1_acoustic_key_id.collector import CANONICAL_37_KEYS, normalize_canonical_key
+from bricks.brick1_acoustic_key_id.collector import (
+    CANONICAL_37_KEYS,
+    PRE_PEAK_SAMPLES,
+    SAMPLE_RATE,
+    SLICE_SAMPLES,
+    StereoKeystrokeCollector,
+    normalize_canonical_key,
+)
 from bricks.brick1_acoustic_key_id.desk_tap import (
     DeskTapZonePipeline,
     Stage0EventGate,
     gcc_phat_parabolic_lag,
 )
 from bricks.brick1_acoustic_key_id.features import extract_features_3ch
+from bricks.brick1_acoustic_key_id.models import (
+    ECAPATDNNEmbedder,
+    KeystrokeCoAtNetLite,
+    KeystrokeResNet18,
+    batch_hard_triplet_loss,
+)
 from bricks.brick1_acoustic_key_id.nlp_decoder import CANONICAL_37_VOCAB, decode_qwerty_streams
-from bricks.brick1_acoustic_key_id.pack_shards import audit_brick1_provenance
+from bricks.brick1_acoustic_key_id.pack_shards import audit_brick1_provenance, pack_clean_v2_shards
+from bricks.brick1_acoustic_key_id.privacy_shield import AcousticPrivacyShield, PrivacyShieldConfig
 from core.schemas import AudioEventType, TextDomain
 
 
@@ -111,3 +128,62 @@ class TestBrick1AudioAndNLP(unittest.TestCase):
         self.assertEqual(rep["v2_keystroke_npz"], 3998)
         self.assertEqual(rep["legacy_stroke_npz"], 338)
         self.assertEqual(rep["missing_referenced_npz_count"], 0)
+
+        v2_clean_manifest = pathlib.Path("data/shards/brick1_keystrokes_v2_clean/shards_manifest.json")
+        if v2_clean_manifest.exists():
+            m = json.loads(v2_clean_manifest.read_text(encoding="utf-8"))
+            self.assertEqual(m["total_clean_samples"], 3994)
+            self.assertEqual(m["excluded_counts"]["non_v2_prefix"], 338)
+            self.assertEqual(m["excluded_counts"]["duplicate_waveform"], 4)
+
+    def test_collector_anchored_alignment_and_clean_v2_sharder(self) -> None:
+        rec = StereoKeystrokeCollector(session_id="s1", user_id="u1", out_dir="experiments/phase0_hardware/collector_self_test")
+        t = np.arange(SAMPLE_RATE * 2, dtype=np.float32) / SAMPLE_RATE
+        left_sig = 0.25 * np.exp(-((t - 0.50) ** 2) / (2 * 0.001 ** 2))
+        left_sig += 0.45 * np.exp(-((t - 0.70) ** 2) / (2 * 0.001 ** 2))
+        right_sig = np.roll(left_sig, 3)
+        rec.ring_buffer = np.column_stack([left_sig, right_sig]).astype(np.float32)
+        rec.write_idx = int(0.735 * SAMPLE_RATE)
+
+        out = rec.extract_250ms_slice(event_ns=123456, anchor_idx=int(0.50 * SAMPLE_RATE))
+        self.assertIsNotNone(out)
+        assert out is not None
+        self.assertEqual(out["audio"].shape, (SLICE_SAMPLES, 2))
+        local_win = out["audio"][: PRE_PEAK_SAMPLES + 1440]
+        peak_idx = int(np.argmax(np.sum(local_win ** 2, axis=1)))
+        self.assertLessEqual(abs(peak_idx - PRE_PEAK_SAMPLES), 64)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sdir = pathlib.Path(tmp) / "slices"
+            odir = pathlib.Path(tmp) / "shards"
+            sdir.mkdir()
+            rng = np.random.default_rng(5)
+            wave = rng.normal(0.0, 0.05, (SLICE_SAMPLES, 2)).astype(np.float32)
+            # Legacy 300ms stroke + duplicate + valid session_1/2/3 v2 files
+            np.savez(sdir / "stroke_legacy.npz", audio=np.zeros((14400, 2), dtype=np.float32), label="Key.space")
+            np.savez(sdir / "keystroke_session_1_u1_a_1.npz", audio=wave, label="a", session_id="session_1", user_id="u1", event_type="KEYSTROKE")
+            np.savez(sdir / "keystroke_session_1_u1_a_dup.npz", audio=wave, label="a", session_id="session_1", user_id="u1", event_type="KEYSTROKE")
+            np.savez(sdir / "keystroke_session_2_u1_b_2.npz", audio=rng.normal(0.0, 0.05, (SLICE_SAMPLES, 2)).astype(np.float32), label="b", session_id="session_2", user_id="u1", event_type="KEYSTROKE")
+            np.savez(sdir / "keystroke_session_3_u2_c_3.npz", audio=rng.normal(0.0, 0.05, (SLICE_SAMPLES, 2)).astype(np.float32), label="c", session_id="session_3", user_id="u2", event_type="KEYSTROKE")
+
+            rep = pack_clean_v2_shards(sdir, odir, feature_key="stft")
+            self.assertEqual(rep["total_clean_samples"], 3)
+            self.assertEqual(rep["excluded_counts"]["non_v2_prefix"], 1)
+            self.assertEqual(rep["excluded_counts"]["duplicate_waveform"], 1)
+
+    def test_brick1_models_triplet_and_privacy_shield(self) -> None:
+        x = torch.randn(4, 3, 513, 47)
+        y = torch.tensor([0, 0, 1, 1], dtype=torch.long)
+        self.assertEqual(tuple(KeystrokeResNet18()(x).shape), (4, 37))
+        self.assertEqual(tuple(KeystrokeCoAtNetLite()(x).shape), (4, 37))
+        emb = ECAPATDNNEmbedder()(x)
+        self.assertEqual(tuple(emb.shape), (4, 128))
+        norms = torch.linalg.norm(emb, dim=-1)
+        self.assertTrue(torch.allclose(norms, torch.ones_like(norms), atol=1e-4))
+        loss = batch_hard_triplet_loss(emb, y, margin=0.20)
+        self.assertTrue(torch.isfinite(loss))
+
+        shield = AcousticPrivacyShield(PrivacyShieldConfig(enabled=True, volume=0.25))
+        res = shield.apply(np.random.default_rng(0).normal(0.0, 0.05, (12000, 2)).astype(np.float32))
+        self.assertEqual(res["masked"].shape, (12000, 2))
+        self.assertTrue(np.isfinite(res["snr_db"]))
