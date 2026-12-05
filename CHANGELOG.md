@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 4 Baseline] — 2026-12-05 (`feat/brick4-system1-router`)
+### Added
+- `bricks/brick4_laya_router/conflict_generator.py` (3,000-scenario 6-regime dataset), `calibrator.py` (scalar NLL $T^*$ + Risk-Coverage $\tau^*$), `continuous_learner.py`, `standalone_test.py`, `notebooks/04_brick4_laya_finetune_calibration.ipynb`, and `tests/test_brick4_router.py`.
+- Verified `25/25` unit tests pass, `ECE 0.3358 -> 0.0071`, selective risk `0.0%` (`<= 2.0%`), `laya==0.5.10` exports verified.
+
 ## [Phase 3 Baseline] — 2026-12-05 (`feat/brick3-audio-restorer`)
 ### Added
 - `bricks/brick3_low_snr_restorer/loss.py` (`0.4 SI-SDR + 0.6 MultiRes-STFT {512, 1024, 2048}`), `baselines.py` (`wiener_filter_16k`, `GTCRNRestorer`), `paired_collector.py` (`align_paired_16k`), `standalone_test.py`, `docs/hardware_safety.md`, `notebooks/03_brick3_1d_unet_denoiser.ipynb`, and `tests/test_brick3_restorer.py`.

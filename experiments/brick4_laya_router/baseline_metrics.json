@@ -1,0 +1,16 @@
+{
+  "n_scenarios": 3000,
+  "n_choices_winning_channel": 6,
+  "temperature_star": 0.1000052749944835,
+  "ece_before": 0.3357903952174084,
+  "ece_after": 0.0071386105358967715,
+  "nll_before": 0.423680488039118,
+  "nll_after": 0.00734137706456603,
+  "tau_star": 0.4,
+  "selective_risk_at_tau": 0.0,
+  "coverage_at_tau": 1.0,
+  "cpu_latency_p95_ms": 0.07183499988059325,
+  "continuous_adapt_elapsed_s": 0.012979000000086671,
+  "laya_exports_verified": true,
+  "checkpoint_path": "checkpoints\\brick4_router_head.pt"
+}
