@@ -1,0 +1,39 @@
+{
+  "active_preset": "full_engineering",
+  "visible_panels": [
+    "arena_viewport",
+    "kill_switch_pnc",
+    "acoustic_denoiser",
+    "lip_rppg_monitor",
+    "biometric_radar",
+    "laya_router_console",
+    "connectome_snn_raster"
+  ],
+  "presets": {
+    "executive_showcase": [
+      "arena_viewport",
+      "kill_switch_pnc",
+      "laya_router_console"
+    ],
+    "cybersecurity_auditor": [
+      "kill_switch_pnc",
+      "acoustic_denoiser",
+      "biometric_radar",
+      "laya_router_console"
+    ],
+    "neuroscience_lab": [
+      "arena_viewport",
+      "connectome_snn_raster",
+      "laya_router_console"
+    ],
+    "full_engineering": [
+      "arena_viewport",
+      "kill_switch_pnc",
+      "acoustic_denoiser",
+      "lip_rppg_monitor",
+      "biometric_radar",
+      "laya_router_console",
+      "connectome_snn_raster"
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project CHIMERA — Mission Control</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>PROJECT CHIMERA <span>MISSION CONTROL</span></h1>
+      <span id="fsm-badge" class="badge">NORMAL</span>
+    </div>
+    <div class="controls-row">
+      <select id="preset-select">
+        <option value="full_engineering">Full Engineering (7 Panels)</option>
+        <option value="executive_showcase">Executive Showcase (3 Panels)</option>
+        <option value="cybersecurity_auditor">Cybersecurity Auditor</option>
+        <option value="neuroscience_lab">Neuroscience Lab</option>
+      </select>
+      <button id="mode-btn" class="btn">Mode: LIVE</button>
+      <button id="enroll-btn" class="btn">Enroll Typist (60s)</button>
+      <button id="export-btn" class="btn">Export Session Report</button>
+    </div>
+  </header>
+
+  <section class="arch-strip" id="arch-strip">
+    <div class="brick-node" data-brick="brick1_audio">Brick 1: Acoustic + 1D</div>
+    <div class="brick-node" data-brick="brick2_vision">Brick 2: Lip + Vitals</div>
+    <div class="brick-node" data-brick="brick3_restorer">Brick 3: 16k Restorer</div>
+    <div class="brick-node" data-brick="brick4_router">Brick 4: Laya Router</div>
+    <div class="brick-node" data-brick="brick5_6_fly">Brick 5: Connectome SNN</div>
+    <div class="brick-node" data-brick="brick6_twin">Brick 6: NeuroMechFly</div>
+  </section>
+
+  <section class="storyboard-bar">
+    <span>Interview Storyboard:</span>
+    <button onclick="runStoryboard('normal_drive')">[1] Normal Drive</button>
+    <button onclick="runStoryboard('impostor_check')">[2] Impostor Check</button>
+    <button onclick="runStoryboard('kill_mic_lip_recovery')">[3] Kill Mic -> Lip Recovery</button>
+    <button onclick="runStoryboard('max_noise_abstain')">[4] Max Noise -> Abstain</button>
+  </section>
+
+  <main class="grid" id="panel-grid">
+    <article class="panel" id="panel-arena_viewport">
+      <h2>1. Live 3D NeuroMechFly Viewport</h2>
+      <p id="fly-status">Command: IDLE | Bio-Freeze: false | Mode: IDLE</p>
+      <div class="arena-box" id="arena-box">FlyGym 2.1.1 Process B Main-Thread Twin Ready</div>
+    </article>
+
+    <article class="panel" id="panel-kill_switch_pnc">
+      <h2>2. Hardware Kill-Switches & Noise</h2>
+      <label><input type="checkbox" id="sw-mic" checked onchange="pushSwitches()"> Internal Mic (48 kHz Stereo)</label>
+      <label><input type="checkbox" id="sw-cam" checked onchange="pushSwitches()"> Webcam (FaceLandmarker)</label>
+      <label><input type="checkbox" id="sw-deg" onchange="pushSwitches()"> Degraded Transducer (16 kHz)</label>
+      <label><input type="checkbox" id="sw-kbd" checked onchange="pushSwitches()"> Keyboard OS Hook</label>
+      <label>Synthetic Room Noise: <span id="noise-val">0%</span>
+        <input type="range" id="noise-slider" min="0" max="80" value="0" oninput="pushSwitches()">
+      </label>
+    </article>
+
+    <article class="panel" id="panel-acoustic_denoiser">
+      <h2>3. Acoustic Spectrogram & Brick 3 Denoiser</h2>
+      <p id="audio-status">Event: SILENCE | Key: — | TDOA Lag: —</p>
+    </article>
+
+    <article class="panel" id="panel-lip_rppg_monitor">
+      <h2>4. Silent Lip-Mesh, Gaze & rPPG Vitals</h2>
+      <p id="vision-status">Face: false | Gaze: CENTER | Lip Cmd: — | Blink Live: false</p>
+    </article>
+
+    <article class="panel" id="panel-biometric_radar">
+      <h2>5. Typist Biometric Radar</h2>
+      <p id="bio-status">User: UNKNOWN | Cosine Dist: — | EER Threshold: 0.34</p>
+    </article>
+
+    <article class="panel" id="panel-laya_router_console">
+      <h2>6. Laya System 1 Probability Console & XAI</h2>
+      <p id="router-status">Channel: ABSTAIN_STATIONARY | Domain: AMBIENT_NOISE | Conf: 0.00</p>
+      <pre id="xai-box"></pre>
+    </article>
+
+    <article class="panel" id="panel-connectome_snn_raster">
+      <h2>7. Drosophila Connectome SNN Spike Activity</h2>
+      <p id="snn-status">Profile: live_subconnectome | P9: 0.00 | DNa02: 0.00 | MDN: 0.00</p>
+    </article>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

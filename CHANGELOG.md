@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 8 Mission Control UI] — 2026-12-05 (`feat/phase-8-packaging`)
+### Added
+- `ui/layout_manager.py`, `ui_layout.json` (7 panels, 4 presets), `ui/server.py` (FastAPI + WebSocket hub, storyboard endpoints, noise slider, replay, enrollment, CSV export), `ui/dashboard/` (`index.html`, `style.css`, `app.js`), `start_chimera.bat`, `start_chimera.sh`, `experiments/system_pnc_integration/demo_backup.jsonl`, and `tests/test_ui_server.py`.
+- Verified `30/30` unit/integration tests pass.
+
 ## [Phase 7 Integration] — 2026-12-05 (`feat/phase-7-integration`)
 ### Added
 - `core/process_a_runner.py`, 5 `bricks/extensions/` modules (`bidirectional_feedback`, `cross_modal_distill`, `active_harvester`, `fatigue_estimator`, `xai_inspector`), `scripts/stress_test_check.py`, `tests/test_extensions.py`, `tests/test_pnc_integration.py`.

@@ -1,0 +1,20 @@
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #161b22; border-bottom: 1px solid #30363d; }
+.topbar h1 { margin: 0; font-size: 1.1rem; display: inline-block; }
+.topbar h1 span { color: #58a6ff; }
+.badge { margin-left: 12px; padding: 3px 10px; border-radius: 999px; background: #1f6feb; font-size: 0.8rem; font-weight: 600; }
+.controls-row { display: flex; gap: 8px; align-items: center; }
+.btn, select, button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.btn:hover, button:hover { background: #30363d; }
+.arch-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 10px 20px; background: #0d1117; }
+.brick-node { padding: 8px; border-radius: 6px; text-align: center; font-size: 0.85rem; font-weight: 600; background: #1a2f1a; border: 1px solid #2ea043; }
+.brick-node.amber { background: #3b2e13; border-color: #d29922; }
+.brick-node.red { background: #3d1619; border-color: #f85149; }
+.storyboard-bar { display: flex; gap: 10px; align-items: center; padding: 8px 20px; background: #161b22; border-top: 1px solid #30363d; border-bottom: 1px solid #30363d; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; padding: 16px 20px; }
+.panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+.panel h2 { margin-top: 0; font-size: 0.95rem; color: #79c0ff; }
+.panel label { display: block; margin: 6px 0; font-size: 0.88rem; }
+.arena-box { padding: 16px; border-radius: 6px; background: #0d1117; border: 1px dashed #30363d; text-align: center; }
+.arena-box.freeze { border: 2px solid #f85149; background: #2b1114; color: #ff7b72; font-weight: bold; }
+pre { background: #0d1117; padding: 8px; border-radius: 6px; font-size: 0.78rem; overflow-x: auto; }
