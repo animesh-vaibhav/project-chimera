@@ -17,3 +17,7 @@
 - Fixed fatal YAML syntax error on last line of `chimera_config.yaml` and froze v2.0 contract (`48 kHz`, `250 ms`, 3-ch stereo `[L, R, IPD]`, Sub-Brick 1D, 156-dim blendshapes, 6-channel Laya router).
 - Upgraded `core/eval_suite.py` to full Train/Val/Test SOTA metrics, Biometrics, Wilcoxon/McNemar significance, and 300-DPI PNG/SVG plotters (`--self-test` PASS).
 - Audited `306e5045` Brick 1 pilot dataset (`252 slices / 72 unnormalized classes`, `300 ms` slices, 2-ch unlogged STFT, missing `session_id`) -> scheduled for Phase 1.1–1.2 remediation next.
+## Entry #005 | 2026-12-05 | Phase 0 Self-Test Proof & Phase 1 Branch Cut
+- Verified `python -m core.eval_suite --self-test` PASS (`Test F1: 0.8765`, `GenGap: 0.0600`, `EER: 0.0000`, `p_mcnemar: 3.21e-31`); all 7 JSON/PNG/SVG artifacts committed on `main`.
+- Pruned 7 empty legacy short-name directories in `experiments/` to enforce canonical v2.0 paths.
+- Cut feature branch `feat/brick1-acoustic-key-id` for Phase 1.1-1.2 remediation.
