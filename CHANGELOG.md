@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 3 Baseline] — 2026-12-05 (`feat/brick3-audio-restorer`)
+### Added
+- `bricks/brick3_low_snr_restorer/loss.py` (`0.4 SI-SDR + 0.6 MultiRes-STFT {512, 1024, 2048}`), `baselines.py` (`wiener_filter_16k`, `GTCRNRestorer`), `paired_collector.py` (`align_paired_16k`), `standalone_test.py`, `docs/hardware_safety.md`, `notebooks/03_brick3_1d_unet_denoiser.ipynb`, and `tests/test_brick3_restorer.py`.
+- Verified `24/24` unit tests pass, `+13.11 dB` SI-SDR improvement over degraded input, and CPU `RTF=0.0046` (`< 0.25`).
+
 ## [Phase 2 Baseline] — 2026-12-05 (`feat/brick2-visual-lipreader`)
 ### Added
 - `bricks/brick2_visual_lips_rppg/gaze_tracker.py` (`CoarseGazeAndBlinkTracker`), `vvad.py` (`LipVVAD`, `crop_lip_roi_96x96`), `live_runner.py` (`Brick2LivePipeline`), `standalone_test.py`, `notebooks/02_brick2_blendshape_and_lip_vision.ipynb`, and `tests/test_brick2_pipeline.py`.

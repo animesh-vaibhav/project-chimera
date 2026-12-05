@@ -1,0 +1,10 @@
+{
+  "sample_rate": 16000,
+  "degraded_sisdr_db": -3.074553716042603,
+  "wiener_sisdr_db": -0.09986670612765174,
+  "unet1d_sisdr_db": 10.03165235649434,
+  "delta_sisdr_vs_degraded_db": 13.106206072536942,
+  "cpu_rtf_p95": 0.004592604999425021,
+  "rtf_under_0_25": true,
+  "checkpoint_path": "checkpoints\\brick3_unet1d_synth.pt"
+}
