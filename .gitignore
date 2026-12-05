@@ -10,6 +10,7 @@ __pycache__/
 data/raw/
 data/shards/
 data/active_queue/
+data/brick1_audio/metadata/slices_session_*.parquet
 *.wav
 *.flac
 *.mp3
@@ -31,3 +32,9 @@ data/active_queue/
 Thumbs.db
 .vscode/
 *.log
+
+# Local Audit Reports & Safety Backups (never commit 2GB+ backups)
+_chimera_backups/
+_chimera_audit/
+*.exe
+

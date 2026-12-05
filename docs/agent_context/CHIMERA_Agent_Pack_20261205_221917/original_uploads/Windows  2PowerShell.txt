@@ -1,0 +1,38 @@
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS C:\Users\KIIT> cd C:\\Users\\KIIT\\Desktop\\project-chimera
+PS C:\Users\KIIT\Desktop\project-chimera> .\\.venv\\Scripts\\Activate.ps1
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> ```
+`` : The term '``' is not recognized as the name of a cmdlet, function, script
+file, or operable program. Check the spelling of the name, or if a path was
+included, verify that the path is correct and try again.
+At line:1 char:1
++ ```
++ ~~~
+    + CategoryInfo          : ObjectNotFound: (``:String) [], CommandNotFoundExce
+   ption
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python --version
+Python 3.12.10
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera>
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python -c "import pathlib; [pathlib.Path(p).mkdir(parents=True, exist\_ok=True) for p in ['data/brick1\_audio/raw','data/brick1\_audio/slices', 'data/brick1\_audio/metadata']]; print('DATASET DIRECTORIES INITIALIZED!')"
+  File "<string>", line 1
+    import pathlib; [pathlib.Path(p).mkdir(parents=True, exist\_ok=True) for p in ['data/brick1\_audio/raw', 'data/brick1\_audio/slices', 'data/brick1\_audio/metadata']]; print('DATASET DIRECTORIES INITIALIZED!')
+                                                               ^
+SyntaxError: unexpected character after line continuation character
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python -c "import pathlib; [pathlib.Path(p).mkdir(parents=True, exist\_ok=True) for p in ['data/brick1_audio/raw', 'data/brick1_audio/slices', 'data/brick1_audio/metadata']]; print('DATASET DIRECTORIES INITIALIZED!')"
+  File "<string>", line 1
+    import pathlib; [pathlib.Path(p).mkdir(parents=True, exist\_ok=True) for p in ['data/brick1_audio/raw', 'data/brick1_audio/slices', 'data/brick1_audio/metadata']]; print('DATASET DIRECTORIES INITIALIZED!')
+                                                               ^
+SyntaxError: unexpected character after line continuation character
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python -c "import pathlib; [pathlib.Path(p).mkdir(parents=True, exist_ok=True) for p in ['data/brick1_audio/raw', 'data/brick1_audio/slices', 'data/brick1_audio/metadata']]; print('DATASET DIRECTORIES INITIALIZED!')"
+DATASET DIRECTORIES INITIALIZED!
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python -c "import base64; exec(base64.b64decode('aW1wb3J0IGJhc2U2NApvcGVuKCdyZWNvcmRfZGF0YXNldC5weScsICd3YicpLndyaXRlKGJhc2U2NC5iNjRkZWNvZGUoJ2FXMXdiM0owSUhScGJXVUthVzF3YjNKMElIQmhkR2hzYVdJS2FXMXdiM0owSUc1MWJYQjVJR0Z6SUc1d0NtbHRjRzl5ZENCemIzVnVaR1JsZG1salpTQmhjeUJ6WkFvS1kyeGhjM01nVTNSbGNtVnZTMlY1VW1WamIzSmtaWEk2Q2lBZ0lDQmtaV1lnWDE5cGJtbDBYMThvYzJWc1ppd2djMkZ0Y0d4bFgzSmhkR1U5TkRnd01EQXBPZ29nSUNBZ0lDQWdJSE5sYkdZdWMyRnRjR3hsWDNKaGRHVWdQU0J6WVcxd2JHVmZjbUYwWlFvZ0lDQWdJQ0FnSUhObGJHWXVkMmx1Wkc5M1gzTmxZeUE5SURBdU16QXdDaUFnSUNBZ0lDQWdjMlZzWmk1M2FXNWtiM2RmYzJGdGNHeGxjeUE5SUdsdWRDaHpaV3htTG5kcGJtUnZkMTl6WldNZ0tpQnpZVzF3YkdWZmNtRjBaU2tLSUNBZ0lDQWdJQ0J3Y21sdWRDZ25VMVJGVWtWUElGSkZRMDlTUkVWU0lFVk9SMGxPUlNCSlRrbFVTVUZNU1ZwRlJDRW5LUW9LYVdZZ1gxOXVZVzFsWDE4Z1BUMGdKMTlmYldGcGJsOWZKem9LSUNBZ0lISmxZeUE5SUZOMFpYSmxiMHRsZVZKbFkyOXlaR1Z5S0NrSycpKQpwcmludCgnUkVDT1JEIFNDUklQVCBDT01QSUxFRCEnKQo='))"
+RECORD SCRIPT COMPILED!
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python record
+C:\Users\KIIT\AppData\Local\Programs\Python\Python312\python.exe: can't open file 'C:\\Users\\KIIT\\Desktop\\project-chimera\\record': [Errno 2] No such file or directory
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera> python .\record_dataset.py
+STEREO RECORDER ENGINE INITIALIZED!
+(.venv) PS C:\Users\KIIT\Desktop\project-chimera>

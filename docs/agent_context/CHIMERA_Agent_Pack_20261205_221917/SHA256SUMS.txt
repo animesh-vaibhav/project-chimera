@@ -1,0 +1,17 @@
+CHIMERA_AGENT_PACK — ORIGINAL UPLOADS SHA-256 MANIFEST
+Pack date: 2026-12-05
+All hashes below are for the byte-for-byte files in original_uploads/.
+
+2604e30f538c6f39f4ef7523fc6a689d3b109c550eca63128d9ac8faa61750d4  12230 bytes  original_uploads/so the syllabus . the project we are making i thi....md
+7750caa8d8e9dc20cd9ea5d49bac79546532083c066ff47da3b878329e40f7e8  492161 bytes  original_uploads/Wind5ows PowerShell.txt
+086ab1813eda18a226063e19d3f2db389f6382d9163d458ebe7b21352ab8349d  461569 bytes  original_uploads/3Windows PowerShell.txt
+fd7918a68ffdce07a974015afebb4d8381ac0b338913640c9301b342ebdb4868  196703408 bytes  original_uploads/jdk-27_windows-x64_bin.exe
+f3eeb06aa55b42718c2c04058fa6afb26e985437455150d244dd78a349d8c0f9  84982 bytes  original_uploads/Project CHIMERA_ Master Engineering Syllabus & Architectural Specification.md
+26ba6c9971749cba0039a27cb08dce69a7cb6d7e5a7238c8eb82d40de8a198f9  3768 bytes  original_uploads/Windows  2PowerShell.txt
+f8b0a6dffe66f9fc63d1ed35b1f10c97eeaa8105364a3be00f1cb96d218a1d77  472069 bytes  original_uploads/Windows Powe4rShell.txt
+5767f3c5882e0ae2798f6ffa4d40efba830492149bee5ebbdb52757410c5d364  58010 bytes  original_uploads/chimeraWindows PowerShell.txt
+486f4943f231a745ea252495d25fea6066b258df1ef3c898716280a64d725d06  46437 bytes  original_uploads/CONTINUE.md
+1fdebd171593de16ce153d074a2e1a3c9b8e305fd89cd2d8b7084d46e5072169  15249 bytes  original_uploads/DRY RUN IN YOURSELF WHAT PROBLEMS OCCUR WHAT UPGR....md
+c01e0af2d6e8ffa0ab87f5052168d168f1a3133f7f4cb761dbda559369f83c84  43924 bytes  original_uploads/Save this and and the previous one answer for eac....md
+a60f5c89805f0d9a76a6f2bd53d50a26650e4eea8d62a2deeda04b65080fbbe2  27890 bytes  original_uploads/SO AUDIT THIS AND EXPLAIN WJHAT THIS DOES. FULL C....md
+9d02dcebc187e0f93770cbbfc9f9fd5f09051267e3c9bd06693f04d6c019085b  52829 bytes  original_uploads/Windows PowerShell.txt

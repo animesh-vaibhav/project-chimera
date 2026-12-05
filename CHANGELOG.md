@@ -1,0 +1,18 @@
+# Changelog — Project CHIMERA
+
+All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
+
+## [Unreleased] — 2026-12-05 (`feat/phase-0-foundation`)
+### Added
+- Verified external pre-edit backup at `C:\Users\KIIT\Desktop\chimera_backups\backup_20261205_225942\repo_snapshot` (`4,846` files, `2,252,455,936` bytes, SHA-256 `verified: true`).
+- Permanent engineering documentation suite (`docs/PROJECT_MASTER_STATE.md`, `docs/ARCHITECTURE.md`, `docs/REQUIREMENTS_TRACEABILITY.csv`, `docs/ARCHITECTURAL_DECISIONS.md`, `docs/DEPENDENCY_AUDIT.md`, `docs/DATASET_AUDIT.md`, `docs/GIT_WORKFLOW.md`, `docs/TESTING_STRATEGY.md`, `docs/KNOWN_ISSUES.md`, `docs/ROADMAP.md`, `docs/reports/2026-12-05_phase0_initial_audit.md`).
+- Inherited Phase 0 & Brick 1–6 foundation modules (`README.md`, `docs/ENVIRONMENT_BASELINE.md`, `docs/adr/ADR-013...md`, `core/config.py`, `core/runtime.py`, `core/vertical_slice.py`, `bricks/brick1_acoustic_key_id/nlp_decoder.py`, `bricks/brick2..6` adapters, and `tests/`).
+- Phase 0 core controls & hardware utilities (`core/kill_switch.py`, `core/fsm.py`, `core/onnx_runner.py`, `scripts/check_hardware.py`, `scripts/calibrate_room.py`, `tests/test_core_controls.py`).
+
+### Fixed
+- Fixed `bricks/brick4_laya_router/router.py` confidence-complement inflation bug (`0.42 -> 0.58` / `0.45 -> 0.55`) and added regression test.
+- Added `data/brick1_audio/metadata/slices_session_*.parquet` exclusion to `.gitignore` to keep private keyboard recordings out of future commits.
+- Verified `19/19` unit tests pass (`unittest discover -s tests -v`), `pip check` clean, and `core.vertical_slice --ticks 6` passing.
+
+## [v0.0-phase0-foundation] — 2026-12-05 (`main` @ `cd0255dd` / `7aabd42c`)
+- Initialized repository tree, Git LFS rules, pinned `requirements_local_py312.txt`, `chimera_config.yaml`, `core/schemas.py`, `core/bus.py`, `core/eval_suite.py`, and `--self-test` proof artifacts.

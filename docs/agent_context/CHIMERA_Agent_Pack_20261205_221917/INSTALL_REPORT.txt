@@ -1,0 +1,10 @@
+﻿CHIMERA Agent Pack installation report
+Timestamp: 2026-12-05T22:19:21.0315684+05:30
+ProjectRoot: C:\Users\KIIT\Desktop\project-chimera
+ContextFolder: C:\Users\KIIT\Desktop\project-chimera\docs\agent_context\CHIMERA_Agent_Pack_20261205_221917
+WorkspaceRule: C:\Users\KIIT\Desktop\project-chimera\.agents\rules\chimera-project.md
+EnvironmentInspector: C:\Users\KIIT\Desktop\project-chimera\scripts\agent_tools\Inspect-ChimeraEnvironment.ps1
+DocumentationFilesCopied: 5
+OriginalUploadsCopied: 13
+Copy verification: SHA-256 checked for every copied file in docs/ and original_uploads/.
+Existing project files were not overwritten. The installer did not modify .venv, git, source, data, or configuration files.

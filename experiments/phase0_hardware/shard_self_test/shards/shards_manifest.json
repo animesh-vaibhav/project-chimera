@@ -1,0 +1,11 @@
+{
+  "train": [
+    "brick1_train_shard_000.npz"
+  ],
+  "val": [
+    "brick1_val_shard_000.npz"
+  ],
+  "test": [
+    "brick1_test_shard_000.npz"
+  ]
+}
