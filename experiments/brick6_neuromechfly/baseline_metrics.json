@@ -1,0 +1,10 @@
+{
+  "use_mujoco": true,
+  "steps_executed": 21,
+  "final_x_mm": 0.31749633897514307,
+  "bio_freeze_engaged": true,
+  "freeze_leg_kp": 400.0,
+  "udp_freeze_latency_ms": 5.5761,
+  "freeze_under_100ms": true,
+  "step_p95_ms": 2.8568550000727564
+}

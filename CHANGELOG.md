@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 6 Baseline] — 2026-12-05 (`feat/brick6-neuromechfly`)
+### Added
+- `bricks/brick6_neuromechfly/arena.py`, `ascending_feedback.py`, `process_b_runner.py` (localhost UDP IPC + FlyGym 2.1.1 main-thread MuJoCo stepping), `standalone_test.py`, and `tests/test_brick6_process_b.py`.
+- Verified `27/27` unit/integration tests pass with `RUN_FLYGYM_SMOKE=1`, real MuJoCo stepping `p95=2.86 ms`, and UDP Bio-Freeze latency `5.58 ms` (`<= 100 ms`).
+
 ## [Phase 5 Baseline] — 2026-12-05 (`feat/brick5-connectome-snn`)
 ### Added
 - `bricks/brick5_flybrain_snn/connectome_loader.py`, `encoders.py`, `dopamine_plasticity.py`, `ablations.py`, `standalone_test.py`, `notebooks/05_brick5_full_connectome_ablations.ipynb`, and `tests/test_brick5_snn.py`.

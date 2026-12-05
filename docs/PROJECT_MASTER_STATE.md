@@ -1,9 +1,9 @@
 # Project CHIMERA — Master Project State & Progress Dashboard
 
 **Last Updated:** 2026-12-05  
-**Active Branch:** `feat/brick5-connectome-snn`  
+**Active Branch:** `feat/brick6-neuromechfly`  
 **Verified External Backup:** `C:\Users\KIIT\Desktop\chimera_backups\backup_20261205_225942\repo_snapshot` (`4,846` files, `2,252,455,936` bytes, `verified: true`)  
-**Current Test Suite Baseline:** `26/26` unit/contract tests passing (`unittest discover -s tests -v`), `pip check` clean.
+**Current Test Suite Baseline:** `27/27` unit/contract tests passing (`unittest discover -s tests -v`), `pip check` clean.
 
 > **Accounting Rule:** Progress percentages are computed strictly from **verified acceptance criteria** in [`docs/REQUIREMENTS_TRACEABILITY.csv`](REQUIREMENTS_TRACEABILITY.csv), never from files created or lines of code written. States distinguish: `NOT_STARTED`, `IMPLEMENTED`, `EXECUTED`, `TESTED`, `VERIFIED`, `BENCHMARKED`, `TRAINED`, `INTEGRATED`, `DEMONSTRATION_READY`.
 
@@ -17,11 +17,11 @@
 | **Phase 3** | Brick 3 Degraded Audio Restoration (`16 kHz` mono) | 7 | 6 | 5 | 5 | 0 | 0 | 1 | 71.4% | Composite loss, Wiener/GTCRN/1D-UNet (`+13.11 dB` SI-SDR, `RTF=0.0046`), paired `<1 ms` aligner & `hardware_safety.md` verified; VoiceBank/DNS cloud & plots pending | ~1 day + cloud GPU |
 | **Phase 4** | Brick 4 Calibrated Laya System 1 Router | 9 | 8 | 7 | 7 | 0 | 0 | 1 | 77.8% | 3,000-scenario gen, NLL $T^*$ (`ECE 0.3358 -> 0.0071`), Risk-Coverage $\tau^*$, continuous update & `laya 0.5.10` verified; plots pending | ~0.5 day + cloud GPU |
 | **Phase 5** | Brick 5 *Drosophila* Connectome SNN | 7 | 7 | 7 | 7 | 0 | 0 | 0 | 100.0% | Sub-connectome (`4.58 ms` p95), encoders, 3-factor dopamine, 10-seed Maslov-Sneppen & MLP ablations (`p=1.58e-11`) verified; full 139k offline cloud ready | Done (cloud 139k optional) |
-| **Phase 6** | Brick 6 NeuroMechFly / FlyGym 2.1.1 Dual-Process | 7 | 3 | 2 | 2 | 0 | 0 | 4 | 28.6% | `FlatGroundWorld` + `Simulation(world=...)` & `BrainToVNCMapper` verified; Process B IPC runner/arena pending | ~2 days |
+| **Phase 6** | Brick 6 NeuroMechFly / FlyGym 2.1.1 Dual-Process | 7 | 6 | 6 | 6 | 0 | 0 | 1 | 85.7% | Process B main-thread MuJoCo stepping (`2.86 ms` p95), UDP IPC Bio-Freeze (`5.58 ms`), arena & ascending feedback verified; plots pending | Done (plots in Phase 9) |
 | **Phase 7** | PnC Tiers 1–5 & Kill-Switch Cross-Sensor Recovery | 8 | 2 | 2 | 2 | 0 | 0 | 6 | 25.0% | Mock vertical slice verified (6 scenarios); Process A/B UDP IPC, extensions & 15-min stress test pending | ~2 days |
 | **Phase 8** | Mission Control UI (`127.0.0.1:8765`) & Launchers | 6 | 0 | 0 | 0 | 0 | 0 | 6 | 0.0% | FastAPI server, 7 panels, 4 presets, `start_chimera.bat`/`.sh` not started | ~2 days |
 | **Phase 9** | 23 Publication Plots, Playbook & Live Demo | 5 | 2 | 2 | 2 | 0 | 0 | 3 | 40.0% | `eval_suite.py` self-test & `docs/hardware_safety.md` verified; `generate_all_plots.py` & demo replay pending | ~1 day |
-| **TOTAL** | **Full CHIMERA Syllabus (Phases 0–9)** | **84** | **61** | **54** | **54** | **0** | **0** | **23** | **64.3%** | **Phases 0–5 code/tests verified; Phases 6–9 underway** | **~7–9 days** |
+| **TOTAL** | **Full CHIMERA Syllabus (Phases 0–9)** | **84** | **64** | **58** | **58** | **0** | **0** | **20** | **69.0%** | **Phases 0–6 code/tests verified; Phases 7–9 integration/UI/plots underway** | **~5–6 days** |
 
 ## Readiness Dimension Breakdown
 
