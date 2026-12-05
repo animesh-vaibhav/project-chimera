@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 7 Integration] — 2026-12-05 (`feat/phase-7-integration`)
+### Added
+- `core/process_a_runner.py`, 5 `bricks/extensions/` modules (`bidirectional_feedback`, `cross_modal_distill`, `active_harvester`, `fatigue_estimator`, `xai_inspector`), `scripts/stress_test_check.py`, `tests/test_extensions.py`, `tests/test_pnc_integration.py`.
+- Verified `29/29` unit/integration tests pass, 300-tick dual-process UDP soak (`218.23 MB` RSS, `p99=5.65 ms`).
+
 ## [Phase 6 Baseline] — 2026-12-05 (`feat/brick6-neuromechfly`)
 ### Added
 - `bricks/brick6_neuromechfly/arena.py`, `ascending_feedback.py`, `process_b_runner.py` (localhost UDP IPC + FlyGym 2.1.1 main-thread MuJoCo stepping), `standalone_test.py`, and `tests/test_brick6_process_b.py`.

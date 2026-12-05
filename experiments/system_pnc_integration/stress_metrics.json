@@ -1,0 +1,10 @@
+{
+  "ticks": 300,
+  "rss_start_mb": 203.95,
+  "rss_end_mb": 218.23,
+  "rss_growth_mb": 14.28,
+  "under_10gb_budget": true,
+  "tick_p50_ms": 3.802700000051118,
+  "tick_p95_ms": 4.793629999812765,
+  "tick_p99_ms": 5.652573999659575
+}
