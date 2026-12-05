@@ -2,6 +2,12 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 9 Final Baseline] — 2026-12-05 (`feat/phase-9-presentation`)
+### Added
+- `scripts/generate_all_plots.py` generating `12` verified 300-DPI PNG/SVG figures from measured experiment JSONs across Bricks 1–6 and system integration.
+- Updated `README.md` with Measured Master Evaluation Table, Quick-Start launcher instructions (`start_chimera.bat`), and safety guardrails.
+- Added `tests/test_generate_plots.py` and verified `31/31` unit/integration tests pass (`RUN_FLYGYM_SMOKE=1`).
+
 ## [Phase 8 Mission Control UI] — 2026-12-05 (`feat/phase-8-packaging`)
 ### Added
 - `ui/layout_manager.py`, `ui_layout.json` (7 panels, 4 presets), `ui/server.py` (FastAPI + WebSocket hub, storyboard endpoints, noise slider, replay, enrollment, CSV export), `ui/dashboard/` (`index.html`, `style.css`, `app.js`), `start_chimera.bat`, `start_chimera.sh`, `experiments/system_pnc_integration/demo_backup.jsonl`, and `tests/test_ui_server.py`.

@@ -37,3 +37,9 @@
 - Implemented `core/kill_switch.py`, `core/fsm.py`, `core/onnx_runner.py`, `scripts/check_hardware.py`, `scripts/calibrate_room.py`, and fixed `bricks/brick4_laya_router/router.py` complement confidence bug.
 - Fixed `bricks/brick1_acoustic_key_id/collector.py` keypress `press_write_idx` alignment, built `data/shards/brick1_keystrokes_v2_clean/` (`3,994` canonical v2.0 slices; excluded `338` legacy `stroke_*` and `4` duplicates), added `models.py`, `privacy_shield.py`, `standalone_test.py`, and `notebooks/00..01`.
 - Verified `21/21` unit tests pass and ran 3-epoch CPU baseline (`test_accuracy=0.125`, `top3=0.2163`, `silence_control=0.4700`). Status: PASS.
+
+## Entry #009 | 2026-12-05 | Phases 2–9 Vertical Implementation, Dual-Process IPC, Mission Control UI & Plot Suite
+- Completed Phase 2–6 standalone modules & benchmarks on dedicated feature branches (`feat/brick2-visual-lipreader`, `feat/brick3-audio-restorer`, `feat/brick4-system1-router`, `feat/brick5-connectome-snn`, `feat/brick6-neuromechfly`), including real FlyGym 2.1.1 MuJoCo stepping (`2.86 ms` p95) and UDP Bio-Freeze (`5.58 ms`).
+- Completed Phase 7 dual-process Process A <-> Process B UDP IPC, PnC Tiers 1–5 config profiles, 5 `bricks/extensions/` modules, and 300-tick soak (`218.23 MB` RSS, `p99=5.65 ms`) on `feat/phase-7-integration`.
+- Completed Phase 8 FastAPI + WebSocket Mission Control UI (`ui/server.py`, 7 panels, 4 presets, `start_chimera.bat`/`.sh`) on `feat/phase-8-packaging` and Phase 9 `scripts/generate_all_plots.py` (12 300-DPI PNG/SVG figures) + `README.md` measured evaluation table on `feat/phase-9-presentation`.
+- Final verification (`RUN_FLYGYM_SMOKE=1`): `31/31` unit & integration tests PASS; `pip check` clean. Status: PASS.
