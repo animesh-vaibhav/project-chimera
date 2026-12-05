@@ -2,6 +2,11 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Phase 5 Baseline] — 2026-12-05 (`feat/brick5-connectome-snn`)
+### Added
+- `bricks/brick5_flybrain_snn/connectome_loader.py`, `encoders.py`, `dopamine_plasticity.py`, `ablations.py`, `standalone_test.py`, `notebooks/05_brick5_full_connectome_ablations.ipynb`, and `tests/test_brick5_snn.py`.
+- Verified `26/26` unit tests pass, live 2,400-neuron step `p95=4.58 ms`, and 10-seed Maslov-Sneppen ablation (`p=1.58e-11`, `+0.2865` selectivity advantage).
+
 ## [Phase 4 Baseline] — 2026-12-05 (`feat/brick4-system1-router`)
 ### Added
 - `bricks/brick4_laya_router/conflict_generator.py` (3,000-scenario 6-regime dataset), `calibrator.py` (scalar NLL $T^*$ + Risk-Coverage $\tau^*$), `continuous_learner.py`, `standalone_test.py`, `notebooks/04_brick4_laya_finetune_calibration.ipynb`, and `tests/test_brick4_router.py`.
