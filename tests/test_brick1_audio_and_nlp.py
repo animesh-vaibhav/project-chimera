@@ -197,6 +197,23 @@ class TestBrick1AudioAndNLP(unittest.TestCase):
             self.assertEqual(rep_al["excluded_counts"]["misaligned_peak_window"], 1)
             self.assertEqual(rep_al["excluded_counts"]["weak_peak_below_threshold"], 1)
 
+            # Verify silence control accepts real silence_*.npz slices cleanly
+            from bricks.brick1_acoustic_key_id.standalone_test import evaluate_silence_only_control
+
+            sil_dir = pathlib.Path(tmp) / "silence_dir"
+            sil_dir.mkdir()
+            for idx in range(4):
+                np.savez(
+                    sil_dir / f"silence_s4_ctrl_{idx}.npz",
+                    audio=rng.normal(0.0, 1e-4, (SLICE_SAMPLES, 2)).astype(np.float32),
+                    event_type="SILENCE_CONTROL",
+                    session_id="session_4",
+                    user_id="silence_ctrl",
+                )
+            sil_rep = evaluate_silence_only_control(ECAPATDNNEmbedder(), n_pairs=40, silence_dir=sil_dir)
+            self.assertEqual(sil_rep["source"], "recorded_room_silence")
+            self.assertEqual(sil_rep["real_silence_files"], 4)
+
     def test_brick1_models_triplet_and_privacy_shield(self) -> None:
         x = torch.randn(4, 3, 513, 47)
         y = torch.tensor([0, 0, 1, 1], dtype=torch.long)

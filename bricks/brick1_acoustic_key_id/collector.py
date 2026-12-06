@@ -13,7 +13,8 @@ import sounddevice as sd
 from pynput import keyboard
 from scipy import signal
 
-from bricks.brick1_acoustic_key_id.desk_tap import classify_desk_tap_zone, gcc_phat_parabolic_lag
+from bricks.brick1_acoustic_key_id.desk_tap import Stage0EventGate, classify_desk_tap_zone, gcc_phat_parabolic_lag
+from core.schemas import AudioEventType
 
 SAMPLE_RATE = 48000
 CHANNELS = 2
@@ -62,6 +63,7 @@ class StereoKeystrokeCollector:
         self._tap_timestamps_s: list[float] = []
         self._records: list[dict] = []
         self.saved_count = 0
+        self.saved_label_counts: dict[str, int] = {}
 
     def audio_callback(self, indata: np.ndarray, frames: int, time_info: dict, status: sd.CallbackFlags) -> None:
         with self.lock:
@@ -182,6 +184,7 @@ class StereoKeystrokeCollector:
                 tdoa_lag_samples=extracted["tdoa_lag_samples"],
             )
             self.saved_count += 1
+            self.saved_label_counts[label] = self.saved_label_counts.get(label, 0) + 1
             self._records.append(
                 {
                     "file": fname,
@@ -223,6 +226,81 @@ class StereoKeystrokeCollector:
                     meta_path = meta_dir / f"slices_{self.session_id}_{self.user_id}_part{part}.parquet"
                 pd.DataFrame(self._records).to_parquet(meta_path, engine="fastparquet", index=False)
                 print(f"Saved {len(self._records)} metadata rows -> {meta_path}")
+                missing = sorted(k for k in CANONICAL_37_KEYS if self.saved_label_counts.get(k, 0) < 10)
+                print(f"Key balance summary: {len(self.saved_label_counts)}/37 canonical keys captured; keys with <10 hits ({len(missing)}): {missing[:15]}")
+
+    def record_silence_control(self, duration_s: float = 20.0) -> int:
+        """Capture real empty-room 48 kHz stereo 250 ms slices with zero key presses."""
+        n_slices = max(4, int(duration_s / SLICE_SEC))
+        n_samples = int(n_slices * SLICE_SAMPLES)
+        print(f"Recording {duration_s:.1f}s empty-room SILENCE_CONTROL (do not touch keyboard or desk)...")
+        rec = sd.rec(n_samples, samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="float32")
+        sd.wait()
+        saved = 0
+        for i in range(n_slices):
+            seg = rec[i * SLICE_SAMPLES : (i + 1) * SLICE_SAMPLES]
+            filtered = np.empty_like(seg)
+            for ch in range(CHANNELS):
+                filtered[:, ch] = signal.sosfilt(self.sos, seg[:, ch])
+            ev_ns = time.perf_counter_ns()
+            fname = f"silence_{self.session_id}_{self.user_id}_{ev_ns}_{i:03d}.npz"
+            np.savez_compressed(
+                self.out_dir / fname,
+                audio=filtered.astype(np.float32),
+                label="SILENCE",
+                event_type="SILENCE_CONTROL",
+                desk_tap_cmd="",
+                session_id=self.session_id,
+                user_id=self.user_id,
+                timestamp_ns=ev_ns,
+                tdoa_lag_samples=0.0,
+            )
+            saved += 1
+        print(f"Saved {saved} real SILENCE_CONTROL slices -> {self.out_dir}")
+        return saved
+
+    def record_desk_taps(self, duration_s: float = 20.0) -> int:
+        """Capture physical Sub-Brick 1D desk taps (Left / Right / Double / Triple)."""
+        print(f"Recording {duration_s:.1f}s physical DESK_TAP calibration (tap left/right palm rests)...")
+        rec = sd.rec(int(duration_s * SAMPLE_RATE), samplerate=SAMPLE_RATE, channels=CHANNELS, dtype="float32")
+        sd.wait()
+        gate = Stage0EventGate(sample_rate=SAMPLE_RATE)
+        step = int(0.100 * SAMPLE_RATE)
+        tap_times: list[float] = []
+        saved = 0
+        i = PRE_PEAK_SAMPLES
+        while i + (SLICE_SAMPLES - PRE_PEAK_SAMPLES) <= len(rec):
+            burst = rec[i - int(0.02 * SAMPLE_RATE) : i + int(0.08 * SAMPLE_RATE)]
+            res = gate.classify(burst)
+            if res.event_type == AudioEventType.DESK_TAP:
+                sl = rec[i - PRE_PEAK_SAMPLES : i + (SLICE_SAMPLES - PRE_PEAK_SAMPLES)]
+                filtered = np.empty_like(sl)
+                for ch in range(CHANNELS):
+                    filtered[:, ch] = signal.sosfilt(self.sos, sl[:, ch])
+                lag_samples, _ = gcc_phat_parabolic_lag(filtered[PRE_PEAK_SAMPLES - 1200 : PRE_PEAK_SAMPLES + 3600], SAMPLE_RATE)
+                t_s = float(i) / float(SAMPLE_RATE)
+                tap_times.append(t_s)
+                zone = classify_desk_tap_zone(lag_samples, tap_times, t_s) or "TAP_CENTER"
+                ev_ns = time.perf_counter_ns()
+                fname = f"desk_tap_{self.session_id}_{self.user_id}_{zone}_{ev_ns}.npz"
+                np.savez_compressed(
+                    self.out_dir / fname,
+                    audio=filtered.astype(np.float32),
+                    label=zone,
+                    event_type="DESK_TAP",
+                    desk_tap_cmd=zone,
+                    session_id=self.session_id,
+                    user_id=self.user_id,
+                    timestamp_ns=ev_ns,
+                    tdoa_lag_samples=lag_samples,
+                )
+                saved += 1
+                print(f"  [TAP {saved}] zone={zone} lag={lag_samples:+.2f} samples")
+                i += int(0.25 * SAMPLE_RATE)
+            else:
+                i += step
+        print(f"Saved {saved} real DESK_TAP slices -> {self.out_dir}")
+        return saved
 
 
 if __name__ == "__main__":
@@ -230,6 +308,8 @@ if __name__ == "__main__":
     parser.add_argument("--session-id", default="session_1")
     parser.add_argument("--user-id", default="user_01")
     parser.add_argument("--out-dir", default="data/brick1_audio/slices")
+    parser.add_argument("--silence-seconds", type=float, default=0.0, help="Record N seconds of real room SILENCE_CONTROL slices.")
+    parser.add_argument("--desk-tap-seconds", type=float, default=0.0, help="Record N seconds of physical Sub-Brick 1D DESK_TAP slices.")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -249,5 +329,9 @@ if __name__ == "__main__":
         assert abs(peak_idx - PRE_PEAK_SAMPLES) <= 64, f"Misaligned peak at {peak_idx}"
         assert abs(out["tdoa_lag_samples"] - (-3.0)) < 0.5
         print(f"COLLECTOR_V2_SELF_TEST_PASS | shape={out['audio'].shape} | peak_idx={peak_idx} | lag={out['tdoa_lag_samples']:+.2f} samples ({out['tdoa_lag_us']:+.1f} us)")
+    elif args.silence_seconds > 0:
+        StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id, out_dir=args.out_dir).record_silence_control(args.silence_seconds)
+    elif args.desk_tap_seconds > 0:
+        StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id, out_dir=args.out_dir).record_desk_taps(args.desk_tap_seconds)
     else:
         StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id, out_dir=args.out_dir).run()

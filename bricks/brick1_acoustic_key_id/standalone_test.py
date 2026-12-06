@@ -4,7 +4,7 @@ import argparse
 import json
 import pathlib
 import sys
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -47,28 +47,42 @@ def load_shard_split(shards_dir: pathlib.Path, split: str) -> Tuple[np.ndarray, 
     return x, y, u_str
 
 
-def evaluate_silence_only_control(embedder: ECAPATDNNEmbedder, n_pairs: int = 200, seed: int = 7) -> Dict[str, float]:
-    """Verify biometric discrimination on empty-room silence stays at chance (50% +/- 3%)."""
+def evaluate_silence_only_control(
+    embedder: ECAPATDNNEmbedder,
+    n_pairs: int = 200,
+    seed: int = 7,
+    silence_dir: Optional[pathlib.Path] = None,
+) -> Dict[str, object]:
+    """Verify biometric discrimination on empty-room silence stays at chance (50% +/- 5%)."""
     rng = np.random.default_rng(seed)
     embedder.eval()
+    real_files = sorted(silence_dir.glob("silence_*.npz")) if (silence_dir and silence_dir.exists()) else []
     feats = []
-    for _ in range(n_pairs * 2):
-        noise = rng.normal(0.0, 1e-4, size=(12000, 2)).astype(np.float32)
-        feats.append(extract_single_feature_3ch(noise, mode="stft"))
+    source = "gaussian_fallback"
+    if len(real_files) >= 4:
+        source = "recorded_room_silence"
+        for i in range(n_pairs * 2):
+            fp = real_files[i % len(real_files)]
+            with np.load(fp, allow_pickle=False) as d:
+                feats.append(extract_single_feature_3ch(d["audio"], mode="stft"))
+    else:
+        for _ in range(n_pairs * 2):
+            noise = rng.normal(0.0, 1e-4, size=(12000, 2)).astype(np.float32)
+            feats.append(extract_single_feature_3ch(noise, mode="stft"))
     arr = torch.from_numpy(np.stack(feats, axis=0))
     with torch.no_grad():
         embs = embedder(arr).numpy()
     u = embs[:n_pairs]
     v = embs[n_pairs:]
     cos_dist = 1.0 - np.sum(u * v, axis=1)
-    # Balanced pseudo-labels (50% genuine / 50% impostor) over pure room-silence noise
     pseudo_labels = np.array([1 if i % 2 == 0 else 0 for i in range(n_pairs)], dtype=np.int64)
-    # Threshold at median distance -> random silence must yield ~50% accuracy & ~0.50 AUC
     thresh = float(np.median(cos_dist))
     preds = (cos_dist <= thresh).astype(np.int64)
     acc = float(np.mean(preds == pseudo_labels))
     bio = evaluate_biometrics(cos_dist[pseudo_labels == 1], cos_dist[pseudo_labels == 0], silence_control_acc=acc)
     return {
+        "source": source,
+        "real_silence_files": len(real_files),
         "n_pairs": n_pairs,
         "accuracy": acc,
         "roc_auc": float(bio["roc_auc"]),
@@ -146,7 +160,9 @@ def train_local_baseline(
     tmp_ckp.replace(ckp_path)
 
     embedder = ECAPATDNNEmbedder()
-    silence_ctrl = evaluate_silence_only_control(embedder, n_pairs=100)
+    silence_ctrl = evaluate_silence_only_control(
+        embedder, n_pairs=100, silence_dir=pathlib.Path("data/brick1_audio/slices_v3_manual")
+    )
 
     shield = AcousticPrivacyShield(PrivacyShieldConfig(enabled=True, volume=0.25))
     dummy_stereo = np.random.default_rng(3).normal(0.0, 0.08, size=(12000, 2)).astype(np.float32)

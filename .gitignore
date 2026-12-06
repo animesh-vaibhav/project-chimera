@@ -41,5 +41,6 @@ Thumbs.db
 # Local Audit Reports & Safety Backups (never commit 2GB+ backups)
 _chimera_backups/
 _chimera_audit/
+_chimera_kaggle_bundles/
 *.exe
 
