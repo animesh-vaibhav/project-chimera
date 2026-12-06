@@ -28,9 +28,11 @@
 
 ## 3. Critical Forensic Findings
 
-1. **Audio/Key Timestamp Alignment Bug in `collector.py`:**
-   - `_worker_loop()` sleeps `235 ms` after `_on_press()` and then `extract_250ms_slice()` reads `curr_idx = self.write_idx` (now ~235 ms post-keypress) and searches only `[curr_idx - 60ms, curr_idx]` without snapping to the `write_idx` at `_on_press()`.
-   - Empirical measurement on 200 sampled `keystroke_*.npz` slices: only **`36 / 200` (18%)** have peak energy near `PRE_PEAK_SAMPLES = 1440` (`[1400, 1480]`); median peak sample index is **`4784.5`** (`~100 ms`), p90 is **`10004.0`** (`~208 ms`).
+1. **Audio/Key Timestamp Alignment Bug in Historical `slices/` (ALL `3,998` v2.0 Files Audited):**
+   - Pre-fix `_worker_loop()` slept `235 ms` after `_on_press()` and `extract_250ms_slice()` searched `[curr_idx - 60ms, curr_idx]` without snapping to `write_idx` at `_on_press()`.
+   - **Full-corpus measurement (`3,998` v2.0 slices):** Peak sample index percentiles `[0, 10, 25, 50, 75, 90, 100]` = `[0.0, 926.0, 1440.0, 3639.0, 7335.75, 9995.3, 11997.0]`. Only **`1,195 / 3,998` (`29.9%`)** peak near `1440 ± 200` samples (`[1240, 1640]`).
+   - **IPI Root Cause:** Per-session-user median IPIs are `198.7–251.2 ms` (`session_1_user_01: 208.4 ms`, `user_02: 229.0 ms`, `session_2_user_01: 251.2 ms`, `user_02: 229.8 ms`, `session_3_user_01: 198.7 ms`, `user_02: 237.4 ms`), causing the `235 ms` sleep to snap onto the *subsequent* keypress or key-up transient in `70.1%` of slices.
+   - **SNR & Post-HPF Amplitude:** Median SNR = `18.28 dB` (`5th pct = 7.72 dB`, `95th pct = 32.05 dB`); `233` slices have post-HPF `peak_amp < 0.02`. (`collector.py` was repaired for future recordings.)
 2. **Legacy Contamination in `data/shards/brick1_keystrokes/`:**
    - `pack_shards.py` defaulted `<MISSING>` `session_id` to `"session_1"` (`train`) and `<MISSING>` `user_id` to `"user_01"`, mixing `338` legacy 300 ms `stroke_*` slices (including non-canonical labels) into `brick1_train_shard_000..003.npz`.
 

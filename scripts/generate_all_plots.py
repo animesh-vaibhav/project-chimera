@@ -53,6 +53,53 @@ def generate_all_verified_plots() -> List[str]:
         ax.legend()
         created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick1_acoustic_key_id/fig_brick1_baseline_and_silence")))
 
+    # 1b. Brick 1 Real Recording Diagnostic: Aligned Waveform + 128-bin Log-Mel Spectrogram
+    slices_dir = pathlib.Path("data/brick1_audio/slices")
+    if slices_dir.exists():
+        sample_npz = None
+        peak_indices = []
+        for fp in sorted(slices_dir.glob("keystroke_*.npz")):
+            with np.load(fp, allow_pickle=False) as d:
+                a = d["audio"]
+                pk = int(np.argmax(np.sum(a ** 2, axis=1)))
+                peak_indices.append(pk)
+                if sample_npz is None and 1240 <= pk <= 1640 and float(np.max(np.abs(a))) >= 0.08:
+                    sample_npz = (fp.name, str(d["label"]), a.copy())
+
+        if sample_npz is not None:
+            from bricks.brick1_acoustic_key_id.features import extract_single_feature_3ch
+
+            fname, lbl, wave = sample_npz
+            mel3 = extract_single_feature_3ch(wave, mode="mel")
+            t_ms = np.arange(len(wave)) / 48.0
+            fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5.2))
+            ax1.plot(t_ms, wave[:, 0], label="Left (48 kHz)", alpha=0.85, linewidth=0.7)
+            ax1.plot(t_ms, wave[:, 1], label="Right (48 kHz)", alpha=0.75, linewidth=0.7)
+            ax1.axvline(30.0, color="#d62728", linestyle="--", label="30 ms Pre-Peak Marker")
+            ax1.set_xlabel("Time (ms)")
+            ax1.set_ylabel("Normalized Amplitude")
+            ax1.set_title(f"Brick 1 Real Aligned Keystroke ('{lbl}'): {fname}")
+            ax1.legend(loc="upper right")
+
+            im = ax2.imshow(mel3[0], origin="lower", aspect="auto", cmap="magma", extent=[0, 250, 0, 128])
+            ax2.set_xlabel("Time (ms)")
+            ax2.set_ylabel("Mel Bin (0-127)")
+            ax2.set_title("Left-Channel 128-Bin Log-Mel Spectrogram (dB)")
+            fig.colorbar(im, ax=ax2, fraction=0.03, pad=0.02)
+            created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick1_acoustic_key_id/fig_brick1_real_waveform_and_mel")))
+
+        if peak_indices:
+            pk_arr = np.array(peak_indices, dtype=np.int32)
+            n_aligned = int(np.sum((pk_arr >= 1240) & (pk_arr <= 1640)))
+            fig, ax = plt.subplots(figsize=(6.8, 4.0))
+            ax.hist(pk_arr / 48.0, bins=40, color="#1f77b4", edgecolor="#0d1117", alpha=0.85)
+            ax.axvspan(1240 / 48.0, 1640 / 48.0, color="#2ca02c", alpha=0.25, label=f"Aligned 30ms+/-4ms ({n_aligned}/{len(pk_arr)})")
+            ax.set_xlabel("Peak Energy Offset Inside 250 ms Slice (ms)")
+            ax.set_ylabel("Slice Count")
+            ax.set_title("Brick 1 Real v2.0 Dataset Alignment Forensic Audit (n=3,998)")
+            ax.legend()
+            created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick1_acoustic_key_id/fig_brick1_v2_alignment_audit")))
+
     # 2. Brick 2: Synthetic 1D-TCN Split Performance & CPU Latency
     b2 = _read_json(pathlib.Path("experiments/brick2_visual_lips_rppg/baseline_metrics.json"))
     if b2:

@@ -69,3 +69,23 @@ class TestBrick6ProcessB(unittest.TestCase):
         finally:
             client.close()
             runner.close()
+
+        if use_mj:
+            # Verify real MuJoCo alternating tripod WALK moves further than IDLE across 400 steps
+            from bricks.brick6_neuromechfly.sim_bridge import VNCDriveCommand
+            import numpy as np
+
+            def _run_mj(drive: VNCDriveCommand) -> np.ndarray:
+                r = ProcessBRunner(cmd_port=0, use_mujoco=True, require_main_thread=True)
+                r.init_simulation()
+                try:
+                    for _ in range(400):
+                        r.receiver.push(drive)
+                        r.step_once(dt_s=0.02)
+                    return np.array([r.fly_x, r.fly_y], dtype=np.float64)
+                finally:
+                    r.close()
+
+            xy_idle = _run_mj(VNCDriveCommand(0.0, 0.0, False, 100.0, 5.0, False, "IDLE"))
+            xy_walk = _run_mj(VNCDriveCommand(1.0, 1.0, False, 100.0, 5.0, False, "WALK"))
+            self.assertGreater(float(np.linalg.norm(xy_walk - xy_idle)), 0.05)

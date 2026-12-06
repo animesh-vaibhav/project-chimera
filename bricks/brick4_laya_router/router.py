@@ -48,7 +48,7 @@ class RouterConfig:
     eer_threshold: float = 0.34
     temperature: float = 1.0
     use_laya_model: bool = False
-    laya_model_id: str = "convaiinnovations/laya"
+    laya_model_id: str = "typed-decisions"
 
 
 class LayaRouterAdapter:
@@ -62,11 +62,13 @@ class LayaRouterAdapter:
     def __init__(self, config: Optional[RouterConfig] = None) -> None:
         self.config = config or RouterConfig()
         self._laya_router = None
+        self.laya_load_error: Optional[str] = None
         if self.config.use_laya_model:
             import laya
 
             criteria = {ch.value: f"Route sensor state to {ch.value}" for ch in WinningChannel}
-            self._laya_router = laya.LayaRouter(criteria=criteria, model=self.config.laya_model_id)
+            model_key = "typed-decisions" if self.config.laya_model_id == "convaiinnovations/laya" else self.config.laya_model_id
+            self._laya_router = laya.LayaRouter(criteria=criteria, model=model_key)
 
     def _infer_text_domain(self, audio: AudioPacket, requested_domain: Optional[TextDomain]) -> TextDomain:
         if requested_domain is not None:

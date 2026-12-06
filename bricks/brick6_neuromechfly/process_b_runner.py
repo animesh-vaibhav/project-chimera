@@ -85,13 +85,17 @@ class ProcessBRunner:
         self._sim: Any = None
         self._fly_name: str = "nmf"
         self._n_act: int = 0
+        self._dof_keys: list[str] = []
+        self._neutral_arr: np.ndarray = np.zeros(0, dtype=np.float64)
 
     def init_simulation(self) -> None:
         self.adapter.assert_thread_ownership()
         if self.use_mujoco:
-            world, fly, n_act = build_chimera_world(self.arena, rugged=False)
+            world, fly, meta = build_chimera_world(self.arena, rugged=False)
             self._fly_name = fly.name
-            self._n_act = n_act
+            self._n_act = int(meta["n_act"])
+            self._dof_keys = list(meta["dof_keys"])
+            self._neutral_arr = np.asarray(meta["neutral_arr"], dtype=np.float64)
             self._sim = self.adapter.create_simulation(world)
 
     def poll_udp_commands(self) -> int:
@@ -128,10 +132,46 @@ class ProcessBRunner:
         if self._sim is not None:
             from flygym.compose import ActuatorType
 
-            phase = 2.0 * math.pi * 12.0 * (self.step_idx * dt_s)
-            act = np.zeros(self._n_act, dtype=np.float64)
-            if not drive.bio_freeze and abs(cmd_speed) > 0.1:
-                act[:] = 0.05 * math.sin(phase)
+            act = self._neutral_arr.copy()
+            adhesion = np.ones(6, dtype=np.float64)
+            if drive.bio_freeze:
+                # Lock all 6 legs onto ground at neutral crouch posture and boost position gain
+                try:
+                    self._sim.mj_model.actuator_gainprm[:, 0] = drive.leg_kp
+                    self._sim.mj_model.actuator_biasprm[:, 1] = -drive.leg_kp
+                except Exception:
+                    pass
+            elif abs(cmd_speed) > 0.1:
+                try:
+                    self._sim.mj_model.actuator_gainprm[:, 0] = 50.0
+                    self._sim.mj_model.actuator_biasprm[:, 1] = -50.0
+                except Exception:
+                    pass
+                sim_t = float(self.step_idx * self._sim.timestep)
+                phase = 2.0 * math.pi * 10.0 * sim_t * (-1.0 if drive.reverse else 1.0)
+                tripod_a_swing = math.sin(phase) > 0.0
+                adhesion = np.array([
+                    0.0 if tripod_a_swing else 1.0,
+                    1.0 if tripod_a_swing else 0.0,
+                    0.0 if tripod_a_swing else 1.0,
+                    1.0 if tripod_a_swing else 0.0,
+                    0.0 if tripod_a_swing else 1.0,
+                    1.0 if tripod_a_swing else 0.0,
+                ])
+                for i, k in enumerate(self._dof_keys):
+                    leg_prefix = k.split("-")[1][:2]
+                    is_a = leg_prefix in ("lf", "rm", "lh")
+                    is_left = leg_prefix.startswith("l")
+                    amp_scale = drive.left_drive if is_left else drive.right_drive
+                    ph = phase if is_a else (phase + math.pi)
+                    if "coxa-pitch" in k:
+                        act[i] += 0.35 * amp_scale * math.sin(ph)
+                    elif "trochanterfemur-pitch" in k:
+                        act[i] += 0.30 * abs(amp_scale) * max(0.0, math.sin(ph))
+                    elif "tibia-pitch" in k:
+                        act[i] -= 0.30 * abs(amp_scale) * max(0.0, math.sin(ph))
+
+            self._sim.set_leg_adhesion_states(self._fly_name, adhesion)
             self._sim.set_actuator_inputs(self._fly_name, ActuatorType.POSITION, act)
             self._sim.step()
             pos = self._sim.get_body_positions(self._fly_name)

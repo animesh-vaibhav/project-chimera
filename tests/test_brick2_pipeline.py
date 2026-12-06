@@ -55,3 +55,11 @@ class TestBrick2Pipeline(unittest.TestCase):
         self.assertEqual(pkt_last.gaze_zone, "CENTER")
         self.assertIsNotNone(pkt_last.lip_viseme_cmd)
         self.assertLess(pkt_last.inference_latency_ms, 250.0)
+
+        # Real FaceLandmarker BGR image path safely handles no-face frame
+        blank_bgr = np.zeros((240, 320, 3), dtype=np.uint8)
+        pkt_noface = pipe.process_bgr_frame(blank_bgr, timestamp_ms=5000)
+        self.assertIsNotNone(pkt_noface)
+        assert pkt_noface is not None
+        self.assertFalse(pkt_noface.face_present)
+        self.assertEqual(pkt_noface.lip_viseme_cmd, "IDLE")

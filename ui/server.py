@@ -216,7 +216,12 @@ def create_app(state: Optional[ChimeraMissionControlState] = None) -> FastAPI:
         try:
             while True:
                 await ws.send_json(mc.build_payload())
-                await asyncio.sleep(0.2)
+                try:
+                    msg = await asyncio.wait_for(ws.receive(), timeout=0.2)
+                    if msg.get("type") == "websocket.disconnect":
+                        return
+                except asyncio.TimeoutError:
+                    continue
         except WebSocketDisconnect:
             return
 

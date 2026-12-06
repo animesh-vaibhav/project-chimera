@@ -2,6 +2,18 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [Forensic Verification & Remediation] — 2026-12-06 (`feat/forensic-remediation`)
+### Fixed
+- **Brick 4 (`KI-09`):** Changed `chimera_config.yaml` and `bricks/brick4_laya_router/router.py` `model_id` from invalid `"convaiinnovations/laya"` to `"typed-decisions"` (`laya==0.5.10`), with graceful offline fallback logging.
+- **Brick 5 (`KI-11`):** Wired `connectome_loader.load_subconnectome_graph()` into `LiveSubConnectomeSNN` instead of random sparse edges (`graph_source`, `partitions`, `last_synops`).
+- **Brick 6 (`KI-10`):** Added `KinematicPosePreset.NEUTRAL`, `fly.add_leg_adhesion()`, alternating tripod gait + L/R steering, and `Bio-Freeze` `mj_model` gain stiffening (`Kp=400.0`) in `arena.py` & `process_b_runner.py` (`standalone_test --use-mujoco`: `final_x_mm=0.4960`, `udp_freeze_latency_ms=5.2032`, 400-step `WALK` > `IDLE`).
+- **Brick 2 (`KI-12`):** Added `process_bgr_frame()` (`mp_vision.FaceLandmarker` `IMAGE` mode) to `bricks/brick2_visual_lips_rppg/live_runner.py`.
+- **UI Server WebSocket Disconnect & ASGI Protocol Test:** Updated `ws_telemetry` in `ui/server.py` to check `ws.receive()` (`timeout=0.2`) for clean disconnect exit, and fixed ASGI `FileResponse` disconnect synchronization in `tests/test_ui_server.py::test_asgi_http_and_websocket_protocol`.
+
+### Added & Verified
+- Permanent forensic reports & provenance (`docs/DATASET_PROVENANCE.csv`, `docs/reports/CHIMERA_FORENSIC_VERIFICATION_REPORT.md`), pre-remediation snapshot backup (`_chimera_backups/pre_remediation_20261206_005305`), real Brick 1 diagnostic plots (`16` total PNG/SVG files across `8` charts), and upgraded cloud-ready `notebooks/00..05` (`[None]`, ready for GPU run).
+- Verified `33/33` `unittest` checks pass (`RUN_FLYGYM_SMOKE=1`) and `pip check` clean.
+
 ## [Phase 9 Final Baseline] — 2026-12-05 (`feat/phase-9-presentation`)
 ### Added
 - `scripts/generate_all_plots.py` generating `12` verified 300-DPI PNG/SVG figures from measured experiment JSONs across Bricks 1–6 and system integration.

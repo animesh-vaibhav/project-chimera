@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pathlib
 import time
 from dataclasses import dataclass
 from typing import Tuple
@@ -8,6 +9,7 @@ import torch
 import torch.nn as nn
 import snntorch as snn
 
+from bricks.brick5_flybrain_snn.connectome_loader import load_subconnectome_graph
 from core.schemas import FlyBrainPacket, HardwareStatus, RobotCommand, RouterPacket
 
 LIVE_MIN_NEURONS = 2000
@@ -26,9 +28,15 @@ class OfflineConnectomeBenchmarkConfig:
 
 
 class LiveSubConnectomeSNN(nn.Module):
-    """Brick 5 live sub-connectome (2k-5k LIF neurons, sparse COO matrix)."""
+    """Brick 5 live sub-connectome (2k-5k LIF neurons, bio-partitioned sparse COO matrix)."""
 
-    def __init__(self, n_neurons: int = 2400, beta: float = 0.85, seed: int = 42) -> None:
+    def __init__(
+        self,
+        n_neurons: int = 2400,
+        beta: float = 0.85,
+        seed: int = 42,
+        connectome_dir: pathlib.Path = pathlib.Path("assets/connectome"),
+    ) -> None:
         super().__init__()
         if not (LIVE_MIN_NEURONS <= n_neurons <= LIVE_MAX_NEURONS):
             raise ValueError(
@@ -36,16 +44,12 @@ class LiveSubConnectomeSNN(nn.Module):
             )
         self.n_neurons = n_neurons
         self.lif = snn.Leaky(beta=beta)
-
-        gen = torch.Generator().manual_seed(seed)
-        n_edges = n_neurons * 6
-        rows = torch.randint(0, n_neurons, (n_edges,), generator=gen)
-        cols = torch.randint(0, n_neurons, (n_edges,), generator=gen)
-        signs = torch.where(torch.rand(n_edges, generator=gen) > 0.2, 1.0, -1.0)
-        vals = signs * (0.05 + 0.05 * torch.rand(n_edges, generator=gen))
-        idx = torch.stack([rows, cols], dim=0)
-        self.weight_coo = torch.sparse_coo_tensor(idx, vals, (n_neurons, n_neurons)).coalesce()
+        self.graph = load_subconnectome_graph(n_neurons=n_neurons, connectome_dir=connectome_dir, seed=seed)
+        self.graph_source = self.graph.source
+        self.partitions = self.graph.partitions
+        self.weight_coo = self.graph.to_sparse_coo()
         self.mem = self.lif.init_leaky()
+        self.last_synops: int = 0
 
     def step_from_router(self, router_pkt: RouterPacket, n_steps: int = 5) -> FlyBrainPacket:
         t0 = time.perf_counter()
@@ -56,13 +60,13 @@ class LiveSubConnectomeSNN(nn.Module):
         if bio_freeze:
             inp[300:400] = 1.0
         elif cmd == RobotCommand.WALK.value:
-            inp[0:100] = 1.0
+            inp[0:150] = 1.0
         elif cmd == RobotCommand.LEFT.value:
-            inp[100:150] = 1.0
+            inp[100:180] = 1.0
         elif cmd == RobotCommand.RIGHT.value:
             inp[150:200] = 1.0
         elif cmd == RobotCommand.BACK.value:
-            inp[200:300] = 1.0
+            inp[200:350] = 1.0
 
         spk_acc = torch.zeros(self.n_neurons, dtype=torch.float32)
         if self.mem is None or not isinstance(self.mem, torch.Tensor) or self.mem.shape != inp.shape:
@@ -74,10 +78,13 @@ class LiveSubConnectomeSNN(nn.Module):
                 spk, self.mem = self.lif(inp + 0.25 * syn, self.mem)
                 spk_acc += spk
 
+        self.last_synops = int(spk_acc.sum().item() * (len(self.graph.edge_src) / max(1, self.n_neurons)))
         rates = spk_acc / float(n_steps)
-        p9_rate = float(rates[0:100].mean().item())
+        dn_s, dn_e = self.partitions["descending"]
+        dn_mid = dn_s + (dn_e - dn_s) // 2
+        p9_rate = float(rates[0:150].mean().item() + 0.5 * rates[dn_s:dn_mid].mean().item())
         dna02_bias = float(rates[100:150].mean().item() - rates[150:200].mean().item())
-        mdn_rate = float(rates[200:300].mean().item())
+        mdn_rate = float(rates[200:350].mean().item() + 0.5 * rates[dn_mid:dn_e].mean().item())
         dt_ms = (time.perf_counter() - t0) * 1000.0
 
         return FlyBrainPacket(

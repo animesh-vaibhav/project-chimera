@@ -7,9 +7,14 @@ import numpy as np
 from bricks.brick4_laya_router.calibrator import CalibratedChannelHead, calibrate_router_logits
 from bricks.brick4_laya_router.conflict_generator import generate_conflict_dataset, split_scenario_arrays
 from bricks.brick4_laya_router.continuous_learner import run_local_continuous_update
+from bricks.brick4_laya_router.router import LayaRouterAdapter, RouterConfig
 
 
 class TestBrick4Router(unittest.TestCase):
+    def test_laya_valid_model_id_initialization(self) -> None:
+        adapter = LayaRouterAdapter(RouterConfig(use_laya_model=True, laya_model_id="typed-decisions"))
+        self.assertIsNotNone(adapter._laya_router)
+
     def test_3000_scenario_generator_calibration_and_continuous_learner(self) -> None:
         scenarios = generate_conflict_dataset(n_total=300, seed=7)
         self.assertEqual(len(scenarios), 300)

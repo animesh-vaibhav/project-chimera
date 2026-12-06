@@ -89,7 +89,7 @@ bricks:
       multi_res_stft: 0.6
   brick4_laya_router:
     enabled: true
-    model_id: "convaiinnovations/laya"
+    model_id: "typed-decisions"             # Valid laya==0.5.10 key for convaiinnovations/laya
     confidence_metric: "answer_confidence"  # max(p) strictly matched to scalar temp scaling
     abstain_threshold: 0.72
     impostor_lockout_threshold: 0.30
