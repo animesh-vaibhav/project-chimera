@@ -2,6 +2,13 @@
 
 All notable engineering milestones, audits, fixes, and test results are recorded chronologically here.
 
+## [External Asset Acquisition & Real-Data Verification] — 2026-12-06 (`feat/forensic-remediation`)
+### Added & Integrated
+- Downloaded, SHA-256 verified, and extracted open public assets via `scripts/download_public_assets.py`: `KAD 1.0` (`46` 48 kHz stereo wavs), `CMU DSL` (`20,400` trials / `51` subjects), `DEMAND OOFFICE_16k` & `OOFFICE_48k`, `GRID s1` (`1,001` videos, `1,000` audio, `1,000` alignments), `FlyWire v783` (`139,255` neurons, `15.09M` edges), and `Laya` (`"typed-decisions"`) HF model weights.
+- Built real biological FlyWire v783 2,400-neuron subgraph `assets/connectome/Connectivity_783.parquet` (`20,431` synapses) via `bricks/brick5_flybrain_snn/prepare_flywire.py`; verified `step_p95=7.32 ms` and 10-seed ablation `p=8.78e-10`.
+- Added non-destructive Brick 1 upgrade pipeline: `--out-dir` & `_partN.parquet` non-overwrite protection in `collector.py`, `--aligned-only` & multi-session support in `pack_shards.py`, `data/shards/brick1_keystrokes_v2_aligned/` (`1,166` aligned slices), and `scripts/upgrade_brick1_shards.py` for future manual `session_4..6` captures.
+- Added `scripts/evaluate_external_assets.py`, real live Laya invocation in `LayaRouterAdapter`, live `uvicorn` HTTP+WS probe verification, and expanded `scripts/generate_all_plots.py` to `28` 300-DPI PNG/SVG figures (`14` charts).
+
 ## [Forensic Verification & Remediation] — 2026-12-06 (`feat/forensic-remediation`)
 ### Fixed
 - **Brick 4 (`KI-09`):** Changed `chimera_config.yaml` and `bricks/brick4_laya_router/router.py` `model_id` from invalid `"convaiinnovations/laya"` to `"typed-decisions"` (`laya==0.5.10`), with graceful offline fallback logging.

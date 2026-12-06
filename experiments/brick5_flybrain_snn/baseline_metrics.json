@@ -1,9 +1,9 @@
 {
-  "graph_source": "structured_drosophila_subconnectome",
+  "graph_source": "FlyWire_v783_parquet",
   "n_neurons": 2400,
-  "n_edges": 14600,
-  "live_step_p50_ms": 3.2661499999449006,
-  "live_step_p95_ms": 4.575035000152637,
+  "n_edges": 20431,
+  "live_step_p50_ms": 4.892749999271473,
+  "live_step_p95_ms": 7.324565000089933,
   "step_under_15ms": true,
   "dopamine_weight_delta": 0.016970563679933548,
   "ablation": {
@@ -11,43 +11,43 @@
     "per_level": [
       {
         "dropout": 0.0,
-        "real_mean": 0.32708333184321725,
+        "real_mean": 0.14166666194796562,
         "null_mean": 0.0,
         "mlp_mean": 0.9961335553089157
       },
       {
         "dropout": 0.1,
-        "real_mean": 0.3197916696468989,
-        "null_mean": 0.005416662121812503,
+        "real_mean": 0.10062500295074035,
+        "null_mean": 0.0016666667070239782,
         "mlp_mean": 0.990903448231984
       },
       {
         "dropout": 0.2,
-        "real_mean": 0.31041666989525163,
-        "null_mean": 0.015416661277413368,
+        "real_mean": 0.0925000011532878,
+        "null_mean": 0.0018750000745058064,
         "mlp_mean": 0.9834662680746987
       },
       {
         "dropout": 0.3,
-        "real_mean": 0.29979166885217035,
-        "null_mean": 0.01500000013038516,
+        "real_mean": 0.08833333465736361,
+        "null_mean": 0.002916666911914944,
         "mlp_mean": 0.9676885023363866
       },
       {
         "dropout": 0.4,
-        "real_mean": 0.28083333124717075,
-        "null_mean": 0.012500000186264515,
+        "real_mean": 0.11395833354132871,
+        "null_mean": 0.006458333693444729,
         "mlp_mean": 0.9448270517867059
       },
       {
         "dropout": 0.5,
-        "real_mean": 0.24729166552424436,
-        "null_mean": 0.018125000215756398,
+        "real_mean": 0.07354166579898447,
+        "null_mean": 0.010208333726041019,
         "mlp_mean": 0.8893314671702683
       }
     ],
-    "wilcoxon_p_real_vs_null": 1.582122609194767e-11,
-    "mean_diff_real_minus_null": 0.28645833551288685,
+    "wilcoxon_p_real_vs_null": 8.778068553716513e-10,
+    "mean_diff_real_minus_null": 0.09791666648945667,
     "significant_p_lt_0_05": true
   }
 }

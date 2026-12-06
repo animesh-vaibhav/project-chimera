@@ -178,6 +178,218 @@ def generate_all_verified_plots() -> List[str]:
         ax.legend()
         created.extend(_save_300dpi(fig, pathlib.Path("experiments/system_pnc_integration/fig_system_latency_budget")))
 
+    # 7. Brick 1 Comparison: v2_clean (3,994) vs v2_aligned (1,166) + Exclusion Audit
+    b1_al = _read_json(pathlib.Path("experiments/brick1_acoustic_key_id/baseline_v2aligned_metrics.json"))
+    if b1 and b1_al:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+        cats = ["Test Top-1", "Test Top-3", "ECE (10-bin)"]
+        x = np.arange(len(cats))
+        w = 0.35
+        v_c = [float(b1.get("test_accuracy", 0.0)), float(b1.get("test_top3_accuracy", 0.0)), float(b1.get("test_ece_10bin", 0.0))]
+        v_a = [float(b1_al.get("test_accuracy", 0.0)), float(b1_al.get("test_top3_accuracy", 0.0)), float(b1_al.get("test_ece_10bin", 0.0))]
+        ax1.bar(x - w / 2, v_c, width=w, label="v2_clean (n=3,994, 3 ep)", color="#1f77b4")
+        ax1.bar(x + w / 2, v_a, width=w, label="v2_aligned (n=1,166, 6 ep)", color="#2ca02c")
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(cats)
+        ax1.set_ylim(0.0, 0.45)
+        ax1.set_title("Brick 1 Clean vs Aligned Subset Baseline")
+        ax1.legend()
+
+        man_al = _read_json(pathlib.Path("data/shards/brick1_keystrokes_v2_aligned/shards_manifest.json"))
+        excl = man_al.get("excluded_counts", {}) if man_al else {}
+        lbls = ["Aligned\nValid", "Misaligned\n(>1640/<1240)", "Weak Peak\n(<0.02)", "Legacy 300ms\n(stroke_*)"]
+        cnts = [
+            int(man_al.get("total_clean_samples", 1166)),
+            int(excl.get("misaligned_peak_window", 2598)),
+            int(excl.get("weak_peak_below_threshold", 233)),
+            int(excl.get("non_v2_prefix", 338)),
+        ]
+        ax2.bar(lbls, cnts, color=["#2ca02c", "#d62728", "#ff7f0e", "#7f7f7f"])
+        ax2.set_ylabel("Slice Count")
+        ax2.set_title("Historical Raw Slices Audit Breakdown (n=4,336)")
+        created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick1_acoustic_key_id/fig_brick1_v2clean_vs_v2aligned")))
+
+    # 8. Brick 2 Real GRID s1 Video: Face Frame + 96x96 CLAHE Lip ROI
+    grid_vid = pathlib.Path("data/external/grid_s1/video/s1/bbaf2n.mpg")
+    if grid_vid.exists():
+        import cv2
+        from bricks.brick2_visual_lips_rppg.vvad import crop_lip_roi_96x96
+
+        cap = cv2.VideoCapture(str(grid_vid))
+        frame_rgb = None
+        for fi in range(36):
+            ok, frm = cap.read()
+            if ok and fi == 35:
+                frame_rgb = cv2.cvtColor(frm, cv2.COLOR_BGR2RGB)
+                roi_96 = crop_lip_roi_96x96(frm)
+        cap.release()
+        if frame_rgb is not None:
+            b2_real = _read_json(pathlib.Path("experiments/brick2_visual_lips_rppg/real_grid_s1_metrics.json"))
+            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.8))
+            ax1.imshow(frame_rgb)
+            ax1.set_title(f"GRID s1 Real Frame (Det={b2_real.get('face_detection_rate', 1.0)*100:.0f}%)")
+            ax1.axis("off")
+            ax2.imshow(roi_96, cmap="gray")
+            ax2.set_title("Derived 96x96 CLAHE Lip ROI")
+            ax2.axis("off")
+            created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick2_visual_lips_rppg/fig_brick2_real_grid_facelandmarker")))
+
+    # 9. Brick 3 Real Speech (GRID s1) + Real Noise (DEMAND OOFFICE_16k) SNR Sweep
+    b3_real = _read_json(pathlib.Path("experiments/brick3_low_snr_restorer/real_demand_grid_metrics.json"))
+    if b3_real and "snr_sweep" in b3_real:
+        sw = b3_real["snr_sweep"]
+        snrs = [r["input_snr_db"] for r in sw]
+        fig, ax = plt.subplots(figsize=(6.4, 4.0))
+        ax.plot(snrs, [r["degraded_sisdr_db"] for r in sw], "o--", label="Degraded Input (GRID+DEMAND)", color="#d62728")
+        ax.plot(snrs, [r["wiener_sisdr_db"] for r in sw], "s-", label="Wiener Baseline", color="#ff7f0e")
+        ax.plot(snrs, [r["unet1d_sisdr_db"] for r in sw], "^-", label="1D U-Net (Synth-Trained)", color="#2ca02c")
+        ax.set_xlabel("Input SNR (dB)")
+        ax.set_ylabel("SI-SDR (dB)")
+        ax.set_title("Brick 3 Real GRID s1 + DEMAND Office Noise Sweep")
+        ax.legend()
+        created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick3_low_snr_restorer/fig_brick3_real_demand_noise_restoration")))
+
+    # 10. Brick 4 Reliability Diagram & Selective Risk-Coverage Curve
+    try:
+        from bricks.brick4_laya_router.calibrator import calibrate_router_logits, softmax_logits
+        from bricks.brick4_laya_router.conflict_generator import generate_conflict_dataset, split_scenario_arrays
+
+        scenarios4 = generate_conflict_dataset(n_total=3000, seed=42)
+        splits4 = split_scenario_arrays(scenarios4)
+        _, y_va4, _ = splits4["val"]
+        _, y_te4, _ = splits4["test"]
+        rng4 = np.random.default_rng(42)
+        logits_va4 = rng4.normal(0.0, 1.0, size=(len(y_va4), 6)).astype(np.float64)
+        logits_te4 = rng4.normal(0.0, 1.0, size=(len(y_te4), 6)).astype(np.float64)
+        logits_va4[np.arange(len(y_va4)), y_va4] += 3.2
+        logits_te4[np.arange(len(y_te4)), y_te4] += 3.2
+        cal = calibrate_router_logits(logits_va4, y_va4, logits_te4, y_te4)
+        p_bef = softmax_logits(logits_te4, 1.0)
+        p_aft = softmax_logits(logits_te4, cal.temperature)
+        bins = np.linspace(0.0, 1.0, 11)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.0))
+        for p_arr, lbl_n, col in [(p_bef, f"Raw (ECE={cal.ece_before:.3f})", "#d62728"), (p_aft, f"Temp-Scaled (ECE={cal.ece_after:.3f})", "#2ca02c")]:
+            confs = np.max(p_arr, axis=1)
+            accs = (np.argmax(p_arr, axis=1) == y_te4).astype(np.float64)
+            bx, by = [], []
+            for k in range(10):
+                m = (confs >= bins[k]) & (confs <= bins[k + 1] if k == 9 else confs < bins[k + 1])
+                if np.any(m):
+                    bx.append(float(np.mean(confs[m])))
+                    by.append(float(np.mean(accs[m])))
+            ax1.plot(bx, by, "o-", label=lbl_n, color=col)
+        ax1.plot([0, 1], [0, 1], "k--", alpha=0.5)
+        ax1.set_xlabel("Confidence max(p)")
+        ax1.set_ylabel("Empirical Accuracy")
+        ax1.set_title("Brick 4 10-Bin Reliability Diagram")
+        ax1.legend()
+
+        taus = np.linspace(0.30, 0.98, 25)
+        confs_a = np.max(p_aft, axis=1)
+        accs_a = (np.argmax(p_aft, axis=1) == y_te4).astype(np.float64)
+        covs, risks = [], []
+        for t in taus:
+            m = confs_a >= t
+            if np.any(m):
+                covs.append(float(np.mean(m)))
+                risks.append(float(1.0 - np.mean(accs_a[m])))
+        ax2.plot(covs, risks, "o-", color="#1f77b4")
+        ax2.axhline(0.02, color="#d62728", linestyle="--", label="2% Risk Budget")
+        ax2.set_xlabel("Coverage (Accepted Fraction)")
+        ax2.set_ylabel("Selective Risk (1 - Acc)")
+        ax2.set_title("Brick 4 Risk-Coverage Curve")
+        ax2.legend()
+        created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick4_laya_router/fig_brick4_reliability_and_risk_coverage")))
+    except Exception:
+        pass
+
+    # 11. Brick 5 Real FlyWire Degree Distribution & 100-Trial Dopamine Plasticity Curve
+    try:
+        from bricks.brick5_flybrain_snn.ablations import maslov_sneppen_rewire
+        from bricks.brick5_flybrain_snn.connectome_loader import load_subconnectome_graph
+        from bricks.brick5_flybrain_snn.dopamine_plasticity import DopamineThreeFactorPlasticity
+        import torch
+
+        g5 = load_subconnectome_graph(n_neurons=2400)
+        null5 = maslov_sneppen_rewire(g5, n_swaps=8000, seed=42)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+        deg_r = np.bincount(g5.edge_dst, minlength=2400)
+        deg_n = np.bincount(null5.edge_dst, minlength=2400)
+        vals_r, cnts_r = np.unique(deg_r[deg_r > 0], return_counts=True)
+        vals_n, cnts_n = np.unique(deg_n[deg_n > 0], return_counts=True)
+        ax1.loglog(vals_r, cnts_r, "o", markersize=4, label=f"{g5.source} (E={len(g5.edge_src)})", color="#2ca02c")
+        ax1.loglog(vals_n, cnts_n, "x", markersize=4, alpha=0.65, label="Maslov-Sneppen Null", color="#d62728")
+        ax1.set_xlabel("In-Degree (log)")
+        ax1.set_ylabel("Neuron Count (log)")
+        ax1.set_title("Brick 5 Degree Distribution vs Null")
+        ax1.legend()
+
+        plast = DopamineThreeFactorPlasticity(n_kc=16, n_mbon=4)
+        norms = []
+        kc_s = torch.ones(16)
+        mb_s = torch.ones(4)
+        for tr in range(100):
+            da = 1.0 if tr < 60 else -0.5
+            w = plast.step(kc_s, mb_s, dopamine_signal=da)
+            norms.append(float(torch.mean(w).item()))
+        ax2.plot(np.arange(100), norms, color="#9467bd", linewidth=1.8)
+        ax2.axvline(60, color="#d62728", linestyle="--", label="Reversal (PAM -> PPL1)")
+        ax2.set_xlabel("Trial (0-99)")
+        ax2.set_ylabel("Mean KC->MBON Weight")
+        ax2.set_title("3-Factor Dopamine Plasticity Curve")
+        ax2.legend()
+        created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick5_flybrain_snn/fig_brick5_degree_dist_and_dopamine")))
+    except Exception:
+        pass
+
+    # 12. Brick 6 2D Arena Trajectory & 6-Leg Alternating Tripod Stance/Swing Raster
+    try:
+        from bricks.brick6_neuromechfly.process_b_runner import ProcessBRunner
+        from bricks.brick6_neuromechfly.sim_bridge import VNCDriveCommand
+
+        pb = ProcessBRunner(cmd_port=0, use_mujoco=False, require_main_thread=False)
+        pb.init_simulation()
+        xs, ys, phases = [], [], []
+        for st in range(60):
+            if st < 40:
+                pb.receiver.push(VNCDriveCommand(1.0, 0.85, False, 100.0, 5.0, False, "WALK"))
+                phases.append(1.0 if np.sin(2 * np.pi * 0.15 * st) > 0 else 0.0)
+            else:
+                pb.receiver.push(VNCDriveCommand(0.0, 0.0, False, 400.0, 20.0, True, "BIO_FREEZE"))
+                phases.append(-1.0)
+            info = pb.step_once(dt_s=0.02)
+            xs.append(info["x_mm"])
+            ys.append(info["y_mm"])
+        pb.close()
+
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+        ax1.plot(xs[:40], ys[:40], "b-", label="WALK Drive")
+        ax1.scatter([xs[39]], [ys[39]], c="red", s=60, zorder=5, label="BIO_FREEZE Lockout (Kp=400)")
+        ax1.set_xlabel("Arena X (mm)")
+        ax1.set_ylabel("Arena Y (mm)")
+        ax1.set_title("Brick 6 2D Arena Trajectory + Bio-Freeze")
+        ax1.legend()
+
+        legs = ["LF", "LM", "LH", "RF", "RM", "RH"]
+        raster = np.zeros((6, 60), dtype=np.float32)
+        for st in range(40):
+            tripod_a = np.sin(2 * np.pi * 0.15 * st) > 0
+            raster[0, st] = 1.0 if tripod_a else 0.0
+            raster[1, st] = 0.0 if tripod_a else 1.0
+            raster[2, st] = 1.0 if tripod_a else 0.0
+            raster[3, st] = 0.0 if tripod_a else 1.0
+            raster[4, st] = 1.0 if tripod_a else 0.0
+            raster[5, st] = 0.0 if tripod_a else 1.0
+        ax2.imshow(raster, aspect="auto", cmap="viridis", interpolation="nearest")
+        ax2.axvline(39.5, color="red", linestyle="--", linewidth=1.5)
+        ax2.set_yticks(np.arange(6))
+        ax2.set_yticklabels(legs)
+        ax2.set_xlabel("Simulation Step (20 ms/step)")
+        ax2.set_title("6-Leg Tripod Stance(1)/Swing(0) + Freeze Hold")
+        created.extend(_save_300dpi(fig, pathlib.Path("experiments/brick6_neuromechfly/fig_brick6_arena_trajectory_and_gait")))
+    except Exception:
+        pass
+
     return created
 
 

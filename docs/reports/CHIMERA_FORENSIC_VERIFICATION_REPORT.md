@@ -187,3 +187,27 @@ Following the pre-remediation snapshot backup (`_chimera_backups/pre_remediation
 6. **Real Brick 1 Diagnostic Figures (`scripts/generate_all_plots.py`):** Expanded verified output from `12` to `16` PNG/SVG files (`8` charts), adding `fig_brick1_real_waveform_and_mel.{png,svg}` and `fig_brick1_v2_alignment_audit.{png,svg}` from the `3,998` real v2.0 keystroke slices.
 7. **Full Kaggle/Colab Notebooks (`notebooks/00..05`):** Upgraded all 6 notebooks with configurable dataset/cache paths, GPU detection, 7-item atomic checkpointing, evaluation metrics, and ONNX export `< 1e-4` parity checks (`execution_counts = [None]`; cloud GPU execution still pending).
 8. **Post-Remediation Test Verification:** `pip check` clean (`No broken requirements found.`); `$env:RUN_FLYGYM_SMOKE="1"; .\.venv\Scripts\python.exe -m unittest discover -s tests -v` passed **`33 / 33` tests in `19.458s`** (zero failures, zero skips). Recalibrated honest syllabus compliance rises from `49/84` (`58.3%`) to **`56/84` (`66.7%`)**, with remaining gaps confined to external datasets, cloud GPU training/ONNX weights, consistent live webcam streaming, live sensor UI threads, and ~33 remaining syllabus diagnostic plots.
+
+---
+
+## 26. Public External Asset Acquisition & Non-Destructive Brick 1 Upgrade Path
+
+Following user confirmation (`2026-12-06`) to download accessible open public assets while keeping Brick 1 manual re-collection non-destructive and ready to append cleanly:
+
+1. **Public External Assets Downloaded, SHA-256 Verified & Extracted (`scripts/download_public_assets.py`):**
+   - `EXT-01` **KAD 1.0:** `123,940,992` B (`61` extracted files, `46` `48 kHz` stereo `.wav` files, `27.12s` median duration).
+   - `EXT-02` **CMU DSL-StrongPasswordData:** `11,302,154` B (`20,400` rows across `51` subjects x `8` sessions, `34` timing features).
+   - `EXT-03` **DEMAND OOFFICE:** `OOFFICE_16k.zip` (`88,995,191` B, `16` wavs) + `OOFFICE_48k.zip` (`277,643,831` B, `16` wavs).
+   - `EXT-04` **GRID `s1`:** `1,001` `.mpg` videos (`422.75` MB), `1,000` `25 kHz` audio `.wav` (`75.60` MB), `1,000` `.align` transcriptions (`1.03` MB).
+   - `EXT-10` **Laya (`"typed-decisions"` HF snapshot):** Cached & verified live (`laya_load_error: null`, `probe_choice: 'WALK'`, `probe_confidence: 0.6548`).
+   - `EXT-11` **FlyWire FAFB v783 (`SLOP011/flywire-fafb-connectome`):** `nodes.parquet` (`139,255` proofread neurons) + `connections.parquet` (`15,091,983` directed synapses). Built [`assets/connectome/Connectivity_783.parquet`](file:///C:/Users/KIIT/Desktop/project-chimera/assets/connectome/Connectivity_783.parquet) (`2,400` bilaterally ordered sensory/KC/MBON/CX/DN neurons, `20,431` biological synapses with `min_syn_count=6`) via [`prepare_flywire.py`](file:///C:/Users/KIIT/Desktop/project-chimera/bricks/brick5_flybrain_snn/prepare_flywire.py).
+   - *Still excluded/manual:* Gated corpora (`EXT-05` LRW, `EXT-06` UBFC-rPPG), full `VoiceBank-DEMAND` (`16.06` GB, deferred to cloud GPU), `DNS-Challenge`, and `MaleCNS` (HF `401`).
+2. **Real External Asset Empirical Evaluations (`scripts/evaluate_external_assets.py`):**
+   - **Brick 5 (Real FlyWire v783):** `live_step_p50_ms=4.89`, `live_step_p95_ms=7.32` (`step_under_15ms=True`), 10-seed real vs Maslov-Sneppen null ablation `wilcoxon_p=8.78e-10` (`mean_diff=+0.0979`).
+   - **Brick 2 (Real `GRID s1` Video `bbaf2n.mpg`):** `75/75` (`100%`) frames detected by `FaceLandmarker`, `latency_p50=16.22 ms` (`p95=18.64 ms`), `gaze_zone_mode=CENTER`.
+   - **Brick 3 (Real `GRID s1` + `DEMAND OOFFICE_16k`):** Synthetic-trained `UNet1DRestorer` improves severe low-SNR noise (`-5.25 -> +0.44 dB` at `-5 dB`; `-0.14 -> +2.48 dB` at `0 dB`) while high-SNR (`+5/+10 dB`) degrades (`+4.92 -> +3.07`, `+9.96 -> +3.23`), confirming need for cloud training on real speech+DEMAND pairs.
+   - **Brick 4 (Live Laya `"typed-decisions"`):** Active cached HF inference (`live_laya_weights_active=True`); zero-shot `normal_walk` latency `2.11s` CPU & `0.635` confidence (abstains cleanly below `0.72`), confirming offline heuristic remains active by default until Phase 4 fine-tuning.
+3. **Non-Destructive Brick 1 Aligned Subset & Future Upgrade Readiness:**
+   - Built `data/shards/brick1_keystrokes_v2_aligned/` (`1,166` centered `1440 ± 200` slices across `443/320/403` train/val/test; `baseline_v2aligned_metrics.json`: `test_accuracy=0.0620`, `ece_10bin=0.0801`) without altering `v2_clean` or raw files.
+   - Updated [`collector.py`](file:///C:/Users/KIIT/Desktop/project-chimera/bricks/brick1_acoustic_key_id/collector.py) (`--out-dir`, collision-safe `_partN.parquet` saving) and [`pack_shards.py`](file:///C:/Users/KIIT/Desktop/project-chimera/bricks/brick1_acoustic_key_id/pack_shards.py) (`--aligned-only`, `--train/val/test-sessions`), plus [`scripts/upgrade_brick1_shards.py`](file:///C:/Users/KIIT/Desktop/project-chimera/scripts/upgrade_brick1_shards.py) for one-command additive ingestion once human `session_4..6` recordings are added.
+4. **Live `uvicorn` TCP Server & Expanded Plots:** Verified real TCP `uvicorn` `ui.server:app` HTTP (`200 /api/health`, `200 /api/storyboard/impostor_check -> BIO_FREEZE True`) + live WebSocket frame delivery (`ws://127.0.0.1:18765/ws/telemetry`), and expanded [`scripts/generate_all_plots.py`](file:///C:/Users/KIIT/Desktop/project-chimera/scripts/generate_all_plots.py) to **`28` 300-DPI PNG/SVG figures (`14` charts)**. Honest compliance rises to **`66 / 84` (`78.6%`)**.

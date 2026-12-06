@@ -9,7 +9,9 @@ __pycache__/
 # Large Raw Media, Shards & Checkpoints (Never bloat standard Git)
 data/raw/
 data/shards/
+data/external/
 data/active_queue/
+assets/connectome/
 data/brick1_audio/metadata/slices_session_*.parquet
 *.wav
 *.flac
@@ -26,6 +28,9 @@ data/brick1_audio/metadata/slices_session_*.parquet
 *.ckpt
 *.safetensors
 *.onnx
+*.zip
+*.tar
+*.feather
 
 # OS & Editor Junk
 .DS_Store

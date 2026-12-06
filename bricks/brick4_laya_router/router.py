@@ -70,6 +70,36 @@ class LayaRouterAdapter:
             model_key = "typed-decisions" if self.config.laya_model_id == "convaiinnovations/laya" else self.config.laya_model_id
             self._laya_router = laya.LayaRouter(criteria=criteria, model=model_key)
 
+    def _try_laya_channel(
+        self,
+        audio: AudioPacket,
+        vision: VisionPacket,
+        biometric: TypistBiometricPacket,
+        domain: TextDomain,
+    ) -> Optional[tuple[WinningChannel, float]]:
+        """Run calibrated laya.LayaRouter inference when enabled and cached locally."""
+        if not self.config.use_laya_model or self._laya_router is None:
+            return None
+        prompt = (
+            f"Domain={domain.value}; "
+            f"Audio={audio.hardware_status.value}, event={audio.event_type.value}, "
+            f"token={audio.key_token or 'NONE'}; "
+            f"Vision={vision.hardware_status.value}, face={vision.face_present}, "
+            f"gaze={vision.gaze_zone}, lip={vision.lip_viseme_cmd or 'NONE'} "
+            f"(p={vision.lip_cmd_confidence:.2f}); "
+            f"TypistGenuine={biometric.is_genuine_candidate}"
+        )
+        try:
+            chosen = self._laya_router.invoke(prompt)
+            ans = (self._laya_router.last_decision or {}).get("answers", {}).get("route", {})
+            raw_conf = float(ans.get("answer_confidence", ans.get("confidence", 0.5)))
+            ch = WinningChannel(chosen) if chosen in WinningChannel._value2member_map_ else WinningChannel.FUSED_MULTIMODAL
+            self.laya_load_error = None
+            return ch, raw_conf
+        except Exception as exc:
+            self.laya_load_error = repr(exc)
+            return None
+
     def _infer_text_domain(self, audio: AudioPacket, requested_domain: Optional[TextDomain]) -> TextDomain:
         if requested_domain is not None:
             return requested_domain
@@ -216,6 +246,18 @@ class LayaRouterAdapter:
             conf = 0.0
             channel = WinningChannel.ABSTAIN_STATIONARY
             raw_cmd = RobotCommand.IDLE.value
+
+        # Optional live laya==0.5.10 semantic arbitration when cached weights are available
+        laya_pick = self._try_laya_channel(audio, vision, biometric, domain)
+        if laya_pick is not None:
+            laya_ch, laya_conf = laya_pick
+            if laya_ch == WinningChannel.ABSTAIN_STATIONARY:
+                conf = min(conf, laya_conf) if conf > 0 else laya_conf
+                channel = WinningChannel.ABSTAIN_STATIONARY
+                raw_cmd = RobotCommand.IDLE.value
+            elif raw_cmd != RobotCommand.IDLE.value:
+                conf = 0.5 * (conf + laya_conf)
+                channel = laya_ch
 
         abstain = (conf < self.config.abstain_threshold) or (raw_cmd == RobotCommand.IDLE.value)
         routed = RobotCommand.IDLE.value if abstain else raw_cmd

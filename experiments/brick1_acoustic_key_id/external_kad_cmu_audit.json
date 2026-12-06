@@ -1,0 +1,17 @@
+{
+  "cmu_dsl": {
+    "rows": 20400,
+    "subjects": 51,
+    "sessions_per_subject": 8,
+    "columns": 34
+  },
+  "kad_1_0": {
+    "wav_count": 46,
+    "sampled_count": 10,
+    "sample_rates_hz": [
+      48000
+    ],
+    "median_duration_s": 27.119999999999997,
+    "median_normalized_peak": 0.25783562660217285
+  }
+}

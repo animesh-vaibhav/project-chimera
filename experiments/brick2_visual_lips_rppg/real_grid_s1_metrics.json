@@ -1,0 +1,11 @@
+{
+  "video_path": "data\\external\\grid_s1\\video\\s1\\bbaf2n.mpg",
+  "total_frames": 75,
+  "face_detected_frames": 75,
+  "face_detection_rate": 1.0,
+  "latency_p50_ms": 16.22029999998631,
+  "latency_p95_ms": 18.638629999622935,
+  "vvad_active": true,
+  "roi_96x96_mean_intensity": 0.5497726440429688,
+  "gaze_zone_mode": "CENTER"
+}

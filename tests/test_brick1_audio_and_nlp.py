@@ -171,6 +171,32 @@ class TestBrick1AudioAndNLP(unittest.TestCase):
             self.assertEqual(rep["excluded_counts"]["non_v2_prefix"], 1)
             self.assertEqual(rep["excluded_counts"]["duplicate_waveform"], 1)
 
+            # Verify --aligned-only excludes misaligned & weak slices while keeping centered pulses
+            sdir_al = pathlib.Path(tmp) / "slices_al"
+            odir_al = pathlib.Path(tmp) / "shards_al"
+            sdir_al.mkdir()
+            w_good = np.zeros((SLICE_SAMPLES, 2), dtype=np.float32)
+            w_good[PRE_PEAK_SAMPLES, :] = 0.25
+            w_late = np.zeros((SLICE_SAMPLES, 2), dtype=np.float32)
+            w_late[7000, :] = 0.25
+            w_weak = np.zeros((SLICE_SAMPLES, 2), dtype=np.float32)
+            w_weak[PRE_PEAK_SAMPLES, :] = 0.005
+            np.savez(sdir_al / "keystroke_session_4_u1_a_1.npz", audio=w_good, label="a", session_id="session_4", user_id="u1", event_type="KEYSTROKE")
+            np.savez(sdir_al / "keystroke_session_5_u1_b_2.npz", audio=w_late, label="b", session_id="session_5", user_id="u1", event_type="KEYSTROKE")
+            np.savez(sdir_al / "keystroke_session_6_u1_c_3.npz", audio=w_weak, label="c", session_id="session_6", user_id="u1", event_type="KEYSTROKE")
+            rep_al = pack_clean_v2_shards(
+                sdir_al,
+                odir_al,
+                feature_key="stft",
+                aligned_only=True,
+                train_sessions=["session_4"],
+                val_sessions=["session_5"],
+                test_sessions=["session_6"],
+            )
+            self.assertEqual(rep_al["total_clean_samples"], 1)
+            self.assertEqual(rep_al["excluded_counts"]["misaligned_peak_window"], 1)
+            self.assertEqual(rep_al["excluded_counts"]["weak_peak_below_threshold"], 1)
+
     def test_brick1_models_triplet_and_privacy_shield(self) -> None:
         x = torch.randn(4, 3, 513, 47)
         y = torch.tensor([0, 0, 1, 1], dtype=torch.long)

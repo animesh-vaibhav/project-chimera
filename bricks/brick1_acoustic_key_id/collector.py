@@ -216,6 +216,11 @@ class StereoKeystrokeCollector:
                 meta_dir = pathlib.Path("data/brick1_audio/metadata")
                 meta_dir.mkdir(parents=True, exist_ok=True)
                 meta_path = meta_dir / f"slices_{self.session_id}_{self.user_id}.parquet"
+                if meta_path.exists():
+                    part = 2
+                    while (meta_dir / f"slices_{self.session_id}_{self.user_id}_part{part}.parquet").exists():
+                        part += 1
+                    meta_path = meta_dir / f"slices_{self.session_id}_{self.user_id}_part{part}.parquet"
                 pd.DataFrame(self._records).to_parquet(meta_path, engine="fastparquet", index=False)
                 print(f"Saved {len(self._records)} metadata rows -> {meta_path}")
 
@@ -224,6 +229,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--session-id", default="session_1")
     parser.add_argument("--user-id", default="user_01")
+    parser.add_argument("--out-dir", default="data/brick1_audio/slices")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -244,4 +250,4 @@ if __name__ == "__main__":
         assert abs(out["tdoa_lag_samples"] - (-3.0)) < 0.5
         print(f"COLLECTOR_V2_SELF_TEST_PASS | shape={out['audio'].shape} | peak_idx={peak_idx} | lag={out['tdoa_lag_samples']:+.2f} samples ({out['tdoa_lag_us']:+.1f} us)")
     else:
-        StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id).run()
+        StereoKeystrokeCollector(session_id=args.session_id, user_id=args.user_id, out_dir=args.out_dir).run()

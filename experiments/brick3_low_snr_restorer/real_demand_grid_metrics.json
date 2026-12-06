@@ -1,0 +1,32 @@
+{
+  "speech_source": "GRID s1 (25 kHz -> 16 kHz derived)",
+  "noise_source": "data\\external\\demand\\OOFFICE_16k\\OOFFICE\\ch01.wav",
+  "n_utterances": 8,
+  "unet_weights": "checkpoints\\brick3_unet1d_synth.pt",
+  "snr_sweep": [
+    {
+      "input_snr_db": -5.0,
+      "degraded_sisdr_db": -5.253828048706055,
+      "wiener_sisdr_db": -6.5052170753479,
+      "unet1d_sisdr_db": 0.43788738176226616
+    },
+    {
+      "input_snr_db": 0.0,
+      "degraded_sisdr_db": -0.13840005826205015,
+      "wiener_sisdr_db": -1.4430620670318604,
+      "unet1d_sisdr_db": 2.4797380566596985
+    },
+    {
+      "input_snr_db": 5.0,
+      "degraded_sisdr_db": 4.92496794462204,
+      "wiener_sisdr_db": 3.3387404084205627,
+      "unet1d_sisdr_db": 3.073783189058304
+    },
+    {
+      "input_snr_db": 10.0,
+      "degraded_sisdr_db": 9.960135698318481,
+      "wiener_sisdr_db": 7.542506992816925,
+      "unet1d_sisdr_db": 3.231305219233036
+    }
+  ]
+}

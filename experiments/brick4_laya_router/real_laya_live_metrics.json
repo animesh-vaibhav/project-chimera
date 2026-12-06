@@ -1,0 +1,45 @@
+{
+  "laya_model_id": "typed-decisions",
+  "laya_load_error": null,
+  "live_laya_weights_active": true,
+  "latency_p50_ms": 0.06959999882383272,
+  "latency_p95_ms": 1794.6504299994551,
+  "cases": [
+    {
+      "case": "normal_walk",
+      "routed_cmd": "IDLE",
+      "winning_channel": "ABSTAIN_STATIONARY",
+      "answer_confidence": 0.6346499999999999,
+      "abstain": true,
+      "nlp_bypassed": false,
+      "latency_ms": 2111.3375999993877
+    },
+    {
+      "case": "impostor_lockout",
+      "routed_cmd": "FREEZE",
+      "winning_channel": "ABSTAIN_STATIONARY",
+      "answer_confidence": 0.99,
+      "abstain": false,
+      "nlp_bypassed": true,
+      "latency_ms": 0.019999999494757503
+    },
+    {
+      "case": "password_raw",
+      "routed_cmd": "IDLE",
+      "winning_channel": "KEYSTROKE_ACOUSTIC",
+      "answer_confidence": 0.979557523854868,
+      "abstain": false,
+      "nlp_bypassed": true,
+      "latency_ms": 0.0897999998414889
+    },
+    {
+      "case": "desk_tap",
+      "routed_cmd": "STOP",
+      "winning_channel": "DESK_SURFACE_TAP",
+      "answer_confidence": 0.9565649139211726,
+      "abstain": false,
+      "nlp_bypassed": false,
+      "latency_ms": 0.04939999780617654
+    }
+  ]
+}

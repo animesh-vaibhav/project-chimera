@@ -1,0 +1,25 @@
+{
+  "shards_dir": "data\\shards\\brick1_keystrokes_v2_aligned",
+  "epochs": 6,
+  "split_sizes": {
+    "train": 443,
+    "val": 320,
+    "test": 403
+  },
+  "train_macro_f1": 0.039250986982303705,
+  "val_macro_f1": 0.004105304995397874,
+  "test_macro_f1": 0.006423850858157428,
+  "test_accuracy": 0.062034739454094295,
+  "test_top3_accuracy": 0.12406947890818859,
+  "test_ece_10bin": 0.08009315186826328,
+  "generalization_gap_f1": 0.032827136124146276,
+  "silence_control": {
+    "n_pairs": 100,
+    "accuracy": 0.57,
+    "roc_auc": 0.581,
+    "eer": 0.43000000000000005,
+    "within_chance_band": false
+  },
+  "privacy_shield_snr_db": 11.668301001882027,
+  "checkpoint_path": "checkpoints\\brick1_resnet18_v2aligned.pt"
+}

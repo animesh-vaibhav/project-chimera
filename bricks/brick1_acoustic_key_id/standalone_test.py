@@ -82,6 +82,7 @@ def train_local_baseline(
     epochs: int = 3,
     batch_size: int = 128,
     out_dir: pathlib.Path = pathlib.Path("experiments/brick1_acoustic_key_id"),
+    run_tag: str = "v2clean",
 ) -> Dict[str, object]:
     apply_thread_caps(2, 2, 2)
     torch.manual_seed(42)
@@ -126,10 +127,10 @@ def train_local_baseline(
     out_dir.mkdir(parents=True, exist_ok=True)
     eval_rep = evaluate_splits(
         {"train": (y_tr, p_tr), "val": (y_va, p_va), "test": (y_te, p_te)},
-        out_json=out_dir / "eval_splits_v2clean.json",
+        out_json=out_dir / f"eval_splits_{run_tag}.json",
         class_names=CANONICAL_LIST,
     )
-    ckp_path = pathlib.Path("checkpoints/brick1_resnet18_v2clean.pt")
+    ckp_path = pathlib.Path(f"checkpoints/brick1_resnet18_{run_tag}.pt")
     ckp_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_ckp = ckp_path.with_suffix(".pt.tmp")
     torch.save(
@@ -166,7 +167,7 @@ def train_local_baseline(
         "privacy_shield_snr_db": shield_out["snr_db"],
         "checkpoint_path": str(ckp_path),
     }
-    (out_dir / "baseline_v2clean_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (out_dir / f"baseline_{run_tag}_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 
 
@@ -174,6 +175,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Brick 1 standalone verification and v2_clean baseline trainer.")
     parser.add_argument("--shards-dir", default="data/shards/brick1_keystrokes_v2_clean")
     parser.add_argument("--epochs", type=int, default=4)
+    parser.add_argument("--run-tag", default=None)
     parser.add_argument("--smoke-only", action="store_true")
     args = parser.parse_args()
 
@@ -191,5 +193,6 @@ if __name__ == "__main__":
         assert torch.isfinite(loss)
         print("BRICK1_MODELS_SMOKE_PASS")
     else:
-        res = train_local_baseline(shards_dir=pathlib.Path(args.shards_dir), epochs=args.epochs)
+        tag = args.run_tag or ("v2aligned" if "aligned" in str(args.shards_dir).lower() else "v2clean")
+        res = train_local_baseline(shards_dir=pathlib.Path(args.shards_dir), epochs=args.epochs, run_tag=tag)
         print(json.dumps(res, indent=2))

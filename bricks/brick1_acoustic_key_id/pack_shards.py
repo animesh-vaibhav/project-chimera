@@ -5,7 +5,7 @@ import hashlib
 import json
 import pathlib
 from collections import Counter
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import cv2
 import numpy as np
@@ -118,11 +118,19 @@ def pack_clean_v2_shards(
     val_session: str = "session_2",
     target_shard_mb: float = 150.0,
     feature_key: str = "stft",
+    aligned_only: bool = False,
+    aligned_min_idx: int = 1240,
+    aligned_max_idx: int = 1640,
+    min_peak_amp: float = 0.02,
+    train_sessions: Optional[List[str]] = None,
+    val_sessions: Optional[List[str]] = None,
+    test_sessions: Optional[List[str]] = None,
 ) -> Dict[str, object]:
     """Build clean session-split shards strictly from deduplicated v2.0 canonical KEYSTROKE slices.
 
     Excludes legacy 300ms stroke_* files, missing session/user metadata, non-canonical labels,
-    non-(12000, 2) waveforms, and duplicate audio byte hashes without touching raw slices.
+    non-(12000, 2) waveforms, duplicate audio byte hashes, and (when aligned_only=True)
+    misaligned/weak slices without touching raw slices. Supports additive session upgrade lists.
     """
     out_shards_dir.mkdir(parents=True, exist_ok=True)
     files = sorted(slices_dir.glob("*.npz"))
@@ -130,6 +138,9 @@ def pack_clean_v2_shards(
     excluded: Counter[str] = Counter()
     seen_hashes: set[str] = set()
     class_counts: Dict[str, Counter[str]] = {"train": Counter(), "val": Counter(), "test": Counter()}
+    val_set = set(val_sessions) if val_sessions else {val_session}
+    test_set = set(test_sessions) if test_sessions else {test_session}
+    train_set = set(train_sessions) if train_sessions else None
 
     for fp in files:
         if not fp.name.startswith("keystroke_"):
@@ -155,18 +166,29 @@ def pack_clean_v2_shards(
             if not sess:
                 excluded["missing_session_id"] += 1
                 continue
+            if aligned_only:
+                peak_amp = float(np.max(np.abs(audio)))
+                if peak_amp < min_peak_amp:
+                    excluded["weak_peak_below_threshold"] += 1
+                    continue
+                peak_idx = int(np.argmax(np.sum(audio.astype(np.float64) ** 2, axis=1)))
+                if not (aligned_min_idx <= peak_idx <= aligned_max_idx):
+                    excluded["misaligned_peak_window"] += 1
+                    continue
             ahash = hashlib.sha256(np.ascontiguousarray(audio, dtype=np.float32).tobytes()).hexdigest()
             if ahash in seen_hashes:
                 excluded["duplicate_waveform"] += 1
                 continue
             seen_hashes.add(ahash)
 
-        if sess == test_session:
+        if sess in test_set:
             grouped["test"].append(fp)
-        elif sess == val_session:
+        elif sess in val_set:
             grouped["val"].append(fp)
-        else:
+        elif train_set is None or sess in train_set:
             grouped["train"].append(fp)
+        else:
+            excluded["unlisted_session"] += 1
 
     manifest_shards: Dict[str, List[str]] = {}
     split_counts: Dict[str, int] = {}
@@ -231,8 +253,9 @@ def pack_clean_v2_shards(
             manifest_shards[split_name].append(shard_name)
 
     report: Dict[str, object] = {
-        "schema": "brick1_v2_clean",
+        "schema": "brick1_v2_aligned" if aligned_only else "brick1_v2_clean",
         "feature_key": feature_key,
+        "aligned_only": aligned_only,
         "shards": manifest_shards,
         "split_counts": split_counts,
         "total_clean_samples": sum(split_counts.values()),
@@ -283,6 +306,10 @@ if __name__ == "__main__":
     parser.add_argument("--slices-dir", default="data/brick1_audio/slices")
     parser.add_argument("--out-dir", default="data/shards/brick1_keystrokes")
     parser.add_argument("--clean-v2-only", action="store_true")
+    parser.add_argument("--aligned-only", action="store_true")
+    parser.add_argument("--train-sessions", nargs="*", default=None)
+    parser.add_argument("--val-sessions", nargs="*", default=None)
+    parser.add_argument("--test-sessions", nargs="*", default=None)
     parser.add_argument("--feature-key", default="stft", choices=["stft", "mel", "cqt"])
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -296,9 +323,18 @@ if __name__ == "__main__":
         man = pack_session_shards(tmp_s, tmp_o, target_shard_mb=150.0)
         assert len(man["train"]) == 1 and len(man["val"]) == 1 and len(man["test"]) == 1
         print("SHARDER_V2_SELF_TEST_PASS | train/val/test shards created by session_id")
-    elif args.clean_v2_only:
-        out_dir = args.out_dir if args.out_dir != "data/shards/brick1_keystrokes" else "data/shards/brick1_keystrokes_v2_clean"
-        rep = pack_clean_v2_shards(pathlib.Path(args.slices_dir), pathlib.Path(out_dir), feature_key=args.feature_key)
+    elif args.clean_v2_only or args.aligned_only:
+        default_dir = "data/shards/brick1_keystrokes_v2_aligned" if args.aligned_only else "data/shards/brick1_keystrokes_v2_clean"
+        out_dir = args.out_dir if args.out_dir != "data/shards/brick1_keystrokes" else default_dir
+        rep = pack_clean_v2_shards(
+            pathlib.Path(args.slices_dir),
+            pathlib.Path(out_dir),
+            feature_key=args.feature_key,
+            aligned_only=bool(args.aligned_only),
+            train_sessions=args.train_sessions,
+            val_sessions=args.val_sessions,
+            test_sessions=args.test_sessions,
+        )
         print(json.dumps(rep, indent=2))
     else:
         m = pack_session_shards(pathlib.Path(args.slices_dir), pathlib.Path(args.out_dir), feature_key=args.feature_key)
